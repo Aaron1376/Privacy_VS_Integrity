@@ -9,10 +9,10 @@ test:
 smoke:
 	$(PY) scripts/run_all.py --scale smoke --out results/scratch
 quick:
-	$(PY) scripts/run_all.py --scale quick --out results/preliminary
+	$(PY) scripts/run_all.py --scale quick --out results/quick
 full:
 	$(PY) scripts/run_all.py --scale full --out results/full
 figures:
 	$(PY) scripts/make_figures.py --in results/preliminary --out results/preliminary
 clean:
-	rm -rf results/scratch .pytest_cache
+	rm -rf results/scratch results/quick .pytest_cache

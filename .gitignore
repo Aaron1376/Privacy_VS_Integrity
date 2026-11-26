@@ -7,6 +7,7 @@ venv/
 .ipynb_checkpoints/
 # Large or regenerated outputs. Small preliminary results are committed on purpose.
 results/scratch/
+results/quick/
 results/full/
 data/
 *.pt

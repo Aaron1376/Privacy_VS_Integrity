@@ -16,11 +16,21 @@ This repository holds the **evidence** for the audit (`src/`, `tests/`, `results
 python3 -m pip install -r requirements.txt && python3 -m pip install -e .
 make test        # 29 unit tests, ~10 s
 make smoke       # end-to-end check of all three probes, ~20 s
-make quick       # 2 seeds, a few minutes on a laptop CPU
+make quick       # 2 seeds, a few minutes on a laptop CPU -> results/quick
 make full        # 3 seeds, the scale behind results/preliminary (about an hour on 2 cores)
 # also: python3 scripts/run_dose.py, scripts/summarize.py, scripts/build_register.py
 ```
 Outputs (CSVs and PNG figures) go to `results/`. Fixed seeds make runs repeatable on the same library versions.
+
+**Windows (no `make`):** use `python` instead of `python3` (on Windows `python3` may open the Microsoft Store) and run the commands directly:
+```powershell
+python -m pip install -r requirements.txt; python -m pip install -e .
+python -m pytest -q                                              # make test
+python scripts/run_all.py --scale smoke --out results/scratch    # make smoke
+python scripts/run_all.py --scale quick --out results/quick      # make quick
+python scripts/run_all.py --scale full --out results/full        # make full
+```
+Or keep using `make` with `make PY=python <target>` if you have it installed (for example through Git for Windows SDK or Chocolatey).
 
 ## Layout
 | Path | Contents |
@@ -28,7 +38,7 @@ Outputs (CSVs and PNG figures) go to `results/`. Fixed seeds make runs repeatabl
 | `src/pvi/` | Simulator: synthetic non-IID data, LSTM model, FedAvg with clipping, DP noise and secure-aggregation visibility, attacks, defenses, metrics, accounting |
 | `src/pvi/probes/` | The three probes |
 | `tests/` | Unit tests, including the rho-to-epsilon conversion check |
-| `scripts/` | `run_all.py`, `make_figures.py`, `build_register.py` |
+| `scripts/` | `run_all.py` (all three probes), `run_dose.py` (backdoor dose-response), `summarize.py` (tables in `summary.md`), `make_figures.py`, `build_register.py` (risk register and heatmap) |
 | `results/preliminary/` | Committed CSVs and figures from the 3-seed run |
 
 ## The three probes
@@ -37,6 +47,8 @@ Outputs (CSVs and PNG figures) go to `results/`. Fixed seeds make runs repeatabl
 3. **Secagg versus inspection** (`probes/tension.py`): detection AUC when updates are visible, against membership-inference AUC from the same visibility.
 
 ## Honest scope
+Bracketed numbers such as [9] refer to the reference list in the audit report.
+
 * **Surrogate system.** A ~30k-parameter LSTM on synthetic Markov-chain text with 30 clients. Effect sizes do not transfer to production. The direction of each comparison is the claim, and with three seeds the confidence intervals are wide.
 * **Secure aggregation is modeled by visibility,** not implemented cryptographically.
 * **DP accounting is conservative:** rho = T / (2 z^2), no subsampling credit. Real deployments use DP-FTRL and tighter accounting [9], [10].
