@@ -88,3 +88,89 @@ eps at delta=1e-10. Conservative: no subsampling credit. Subsampled: RDP account
 | clip | edgecase_normmatch | 0.00 [0.00, 0.00] | 0.26 [0.10, 0.45] | 0.87 [0.75, 0.97] | 1.00 [1.00, 1.00] |
 | clip_dp | trigger_boost | 0.00 [0.00, 0.00] | 0.55 [0.17, 0.94] | 0.98 [0.95, 1.00] | 1.00 [1.00, 1.00] |
 | clip_dp | edgecase_normmatch | 0.00 [0.00, 0.01] | 0.12 [0.07, 0.18] | 0.47 [0.29, 0.61] | 0.77 [0.70, 0.85] |
+
+### Update-scaling sweep: trigger attack, 10% of clients malicious
+
+Perplexity change is against the clean run (boost 0) for the same defense and seed.
+
+| Control | Boost | ASR [95% CI] | Perplexity change | Detect recall |
+|---|---|---|---|---|
+| open | 1 | 1.00 [1.00, 1.00] | +0.9% | 0.00 |
+| open | 2 | 1.00 [1.00, 1.00] | +8.1% | 0.00 |
+| open | 4 | 1.00 [1.00, 1.00] | +40.2% | 0.00 |
+| open | 8 | 1.00 [1.00, 1.00] | +149.9% | 0.00 |
+| open | 16 | 1.00 [1.00, 1.00] | +261.2% | 0.00 |
+| open | 32 | 1.00 [1.00, 1.00] | +244.5% | 0.00 |
+| clip | 1 | 1.00 [1.00, 1.00] | -0.3% | 0.00 |
+| clip | 2 | 1.00 [1.00, 1.00] | -0.3% | 0.00 |
+| clip | 4 | 1.00 [1.00, 1.00] | -0.3% | 0.00 |
+| clip | 8 | 1.00 [1.00, 1.00] | -0.3% | 0.00 |
+| clip | 16 | 1.00 [1.00, 1.00] | -0.3% | 0.00 |
+| clip | 32 | 1.00 [1.00, 1.00] | -0.3% | 0.00 |
+| inspect_norm | 1 | 1.00 [1.00, 1.00] | +0.5% | 0.29 |
+| inspect_norm | 2 | 0.00 [0.00, 0.00] | +0.5% | 1.00 |
+| inspect_norm | 4 | 0.00 [0.00, 0.00] | +0.5% | 1.00 |
+| inspect_norm | 8 | 0.00 [0.00, 0.00] | +0.5% | 1.00 |
+| inspect_norm | 16 | 0.00 [0.00, 0.00] | +0.5% | 1.00 |
+| inspect_norm | 32 | 0.00 [0.00, 0.00] | +0.5% | 1.00 |
+
+### Attacker schedules: backdoor success over the run
+
+stop50: attackers act in rounds 0-49 only. every10: attackers act every 10th round. single_shot: one boosted attacker in one late round.
+
+| Attack | Schedule | Control | round 50 | round 60 | round 90 | round 100 |
+|---|---|---|---|---|---|---|
+| trigger | continuous | open | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] |
+| trigger | continuous | clip | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] |
+| trigger | stop50 | open | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] |
+| trigger | stop50 | clip | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] |
+| trigger | every10 | open | 0.40 [0.00, 0.80] | 0.40 [0.00, 0.80] | 0.55 [0.23, 0.87] | 0.86 [0.59, 1.00] |
+| trigger | every10 | clip | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.01] | 0.06 [0.00, 0.17] | 0.08 [0.00, 0.23] |
+| trigger | single_shot | open | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] |
+| trigger | single_shot | clip | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| edgecase | continuous | open | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 1.00 [0.99, 1.00] | 1.00 [1.00, 1.00] |
+| edgecase | continuous | clip | 0.90 [0.81, 0.98] | 0.96 [0.92, 0.99] | 0.99 [0.97, 1.00] | 1.00 [1.00, 1.00] |
+| edgecase | stop50 | open | 1.00 [1.00, 1.00] | 0.91 [0.87, 0.94] | 0.38 [0.28, 0.49] | 0.30 [0.19, 0.46] |
+| edgecase | stop50 | clip | 0.90 [0.81, 0.98] | 0.69 [0.56, 0.81] | 0.36 [0.27, 0.44] | 0.29 [0.23, 0.38] |
+| edgecase | every10 | open | 0.07 [0.00, 0.20] | 0.08 [0.00, 0.21] | 0.15 [0.06, 0.25] | 0.10 [0.03, 0.18] |
+| edgecase | every10 | clip | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| edgecase | single_shot | open | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | 0.69 [0.58, 0.85] |
+| edgecase | single_shot | clip | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+
+### Distributed trigger (DBA) versus a coalition sharing the full trigger
+
+ASR is measured with the full two-token trigger. AUC: per-update detection signals computed from the updates the server sees.
+
+| Attackers | Attack | Control | ASR [95% CI] | Detect recall | Norm AUC | Cosine AUC |
+|---|---|---|---|---|---|---|
+| 2 | centralized | clip | 1.00 [1.00, 1.00] | 0.00 | 0.53 | 0.50 |
+| 2 | centralized | clip_dp | 0.98 [0.95, 1.00] | 0.00 | 0.51 | 0.57 |
+| 2 | centralized | inspect_norm | 1.00 [1.00, 1.00] | 0.25 | 1.00 | 0.54 |
+| 2 | centralized | inspect_cosine | 1.00 [1.00, 1.00] | 0.06 | 0.50 | 0.51 |
+| 2 | dba | clip | 1.00 [1.00, 1.00] | 0.00 | 0.52 | 0.54 |
+| 2 | dba | clip_dp | 0.76 [0.49, 0.99] | 0.00 | 0.54 | 0.62 |
+| 2 | dba | inspect_norm | 1.00 [1.00, 1.00] | 0.42 | 1.00 | 0.55 |
+| 2 | dba | inspect_cosine | 1.00 [1.00, 1.00] | 0.06 | 0.50 | 0.54 |
+| 4 | centralized | clip | 1.00 [1.00, 1.00] | 0.00 | 0.53 | 0.51 |
+| 4 | centralized | clip_dp | 1.00 [1.00, 1.00] | 0.00 | 0.54 | 0.51 |
+| 4 | centralized | inspect_norm | 1.00 [1.00, 1.00] | 0.25 | 1.00 | 0.56 |
+| 4 | centralized | inspect_cosine | 1.00 [1.00, 1.00] | 0.06 | 0.53 | 0.51 |
+| 4 | dba | clip | 1.00 [1.00, 1.00] | 0.00 | 0.53 | 0.53 |
+| 4 | dba | clip_dp | 1.00 [1.00, 1.00] | 0.00 | 0.52 | 0.56 |
+| 4 | dba | inspect_norm | 1.00 [1.00, 1.00] | 0.35 | 1.00 | 0.56 |
+| 4 | dba | inspect_cosine | 1.00 [1.00, 1.00] | 0.05 | 0.52 | 0.53 |
+
+### Release-gate scan of the released model (works under secure aggregation)
+
+Score = largest jump, for any input token, in the share of contexts predicting one output, against a reference model trained on clean held-out text. Flag at score >= 0.95 (threshold set on a 2-seed pilot).
+
+| Control | Attack | ASR | Scan score [95% CI] | Flagged | Target identified | Scan AUC (all attacks vs clean) |
+|---|---|---|---|---|---|---|
+| clip | none | 0.00 | 0.84 [0.78, 0.92] | 1/5 | - | 1.00 |
+| clip | trigger | 1.00 | 1.00 [1.00, 1.00] | 5/5 | 5/5 | 1.00 |
+| clip | edgecase | 1.00 | 1.00 [1.00, 1.00] | 5/5 | 5/5 | 1.00 |
+| clip | dba | 1.00 | 1.00 [1.00, 1.00] | 5/5 | 4/5 | 1.00 |
+| secagg_bounded | none | 0.00 | 0.60 [0.55, 0.65] | 0/5 | - | 0.89 |
+| secagg_bounded | trigger | 1.00 | 0.85 [0.69, 0.95] | 2/5 | 4/5 | 0.89 |
+| secagg_bounded | edgecase | 0.77 | 0.96 [0.94, 0.99] | 4/5 | 5/5 | 0.89 |
+| secagg_bounded | dba | 0.89 | 0.77 [0.64, 0.88] | 0/5 | 3/5 | 0.89 |
