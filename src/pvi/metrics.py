@@ -46,10 +46,36 @@ def canary_exposure(model, vec, canary: np.ndarray, n_candidates: int = 1000, n_
     return math.log2(n_candidates + 1) - math.log2(rank)
 
 
-def mean_ci(x) -> tuple:
-    a = np.asarray([v for v in x if not (isinstance(v, float) and math.isnan(v))], dtype=float)
+def _clean(x) -> np.ndarray:
+    return np.asarray([v for v in x if not (isinstance(v, float) and math.isnan(v))], dtype=float)
+
+
+def bootstrap_ci(x, level: float = 0.95, n_boot: int = 10000, seed: int = 0) -> tuple:
+    """Mean and percentile-bootstrap interval (lo, hi) over seeds. Fixed resampling seed, so tables are stable."""
+    a = _clean(x)
+    if len(a) == 0:
+        return float("nan"), float("nan"), float("nan")
+    if len(a) == 1:
+        return float(a[0]), float(a[0]), float(a[0])
+    rng = np.random.default_rng(seed)
+    means = a[rng.integers(0, len(a), size=(n_boot, len(a)))].mean(axis=1)
+    lo, hi = np.quantile(means, [(1 - level) / 2, 1 - (1 - level) / 2])
+    return float(a.mean()), float(lo), float(hi)
+
+
+def mean_ci(x, method: str = "bootstrap") -> tuple:
+    """Mean and a 95% interval half-width.
+
+    ``bootstrap`` (default) returns half the width of the percentile-bootstrap interval, which is what
+    the figures use as symmetric error bars; the tables print the full [lo, hi] interval instead.
+    ``normal`` returns 1.96 x standard error, the method used for the first preliminary results.
+    """
+    a = _clean(x)
     if len(a) == 0:
         return float("nan"), float("nan")
     if len(a) == 1:
         return float(a[0]), 0.0
-    return float(a.mean()), float(1.96 * a.std(ddof=1) / math.sqrt(len(a)))
+    if method == "normal":
+        return float(a.mean()), float(1.96 * a.std(ddof=1) / math.sqrt(len(a)))
+    m, lo, hi = bootstrap_ci(a)
+    return m, (hi - lo) / 2

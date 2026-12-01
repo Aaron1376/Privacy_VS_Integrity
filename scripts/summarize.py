@@ -6,7 +6,9 @@ import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from pvi.metrics import mean_ci  # noqa: E402
+import math  # noqa: E402
+
+from pvi.metrics import bootstrap_ci, mean_ci  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dir", default="results/preliminary")
@@ -25,14 +27,19 @@ def f(x):
         return float("nan")
 
 
-md = []
+def ci(x, nd=2):
+    m, lo, hi = bootstrap_ci(x)
+    return "n/a" if m != m else f"{m:.{nd}f} [{lo:.{nd}f}, {hi:.{nd}f}]"
+
+
+md = ["Intervals are 95% percentile-bootstrap intervals over seeds, shown as mean [lo, hi].\n"]
 rows = load("backdoor_sweep.csv")
 if rows:
     metric = lambda atk: "asr_trigger" if atk.startswith("trigger") else "asr_edge"
     clean = defaultdict(dict)  # seed -> defense -> {trigger, edge}
     for r in rows:
         if r["attack"] == "none":
-            clean[r["seed"]][r["defense"]] = {"asr_trigger": f(r["asr_trigger"]), "asr_edge": f(r["asr_edge"]), "acc": f(r["acc"])}
+            clean[r["seed"]][r["defense"]] = {"asr_trigger": f(r["asr_trigger"]), "asr_edge": f(r["asr_edge"]), "acc": f(r["acc"]), "nll": f(r["nll"])}
 
     def baseline(seed, defense, key):
         d = clean[seed]
@@ -47,29 +54,35 @@ if rows:
             continue
         k = metric(r["attack"])
         base = baseline(r["seed"], r["defense"], k)
-        groups[(r["attack"], r["defense"])].append((r, f(r[k]), max(0.0, f(r[k]) - base), baseline(r["seed"], r["defense"], "acc"), base))
+        groups[(r["attack"], r["defense"])].append((r, f(r[k]), max(0.0, f(r[k]) - base), baseline(r["seed"], r["defense"], "acc"), base, baseline(r["seed"], r["defense"], "nll")))
     for (atk, d), items in groups.items():
         asr_m, asr_ci = mean_ci([i[1] for i in items])
         ex_m, ex_ci = mean_ci([i[2] for i in items])
         acc_m, _ = mean_ci([f(i[0]["acc"]) for i in items])
         clean_acc = mean_ci([i[3] for i in items])[0]
         clean_asr = mean_ci([i[4] for i in items])[0]
+        ppl = math.exp(mean_ci([f(i[0]["nll"]) for i in items])[0])
+        clean_ppl = math.exp(mean_ci([i[5] for i in items])[0])
+        ex_lo, ex_hi = bootstrap_ci([i[2] for i in items])[1:]
         rec = mean_ci([f(i[0]["recall"]) for i in items])[0]
         fpr = mean_ci([f(i[0]["fpr"]) for i in items])[0]
         eps = f(items[0][0]["epsilon"])
         out.append(dict(attack=atk, defense=d, n_seeds=len(items), asr=asr_m, asr_ci=asr_ci, excess_asr=ex_m,
-                        excess_ci=ex_ci, clean_asr=clean_asr, acc=acc_m, clean_acc=clean_acc, recall=rec, fpr=fpr, epsilon=eps))
+                        excess_ci=ex_ci, excess_lo=ex_lo, excess_hi=ex_hi, clean_asr=clean_asr,
+                        perplexity=ppl, clean_perplexity=clean_ppl, ppl_change=ppl / clean_ppl - 1, acc=acc_m, clean_acc=clean_acc, recall=rec, fpr=fpr, epsilon=eps))
     with open(os.path.join(a.dir, "summary_backdoor.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(out[0]))
         w.writeheader()
         w.writerows(out)
-    md.append("### Backdoor sweep (3 seeds; excess ASR = ASR minus the clean run's rate for the same seed and defense)\n")
-    md.append("| Attack | Control | Clean ASR | Excess ASR (95% CI) | Main acc | Detect recall | FPR |")
-    md.append("|---|---|---|---|---|---|---|")
+    n_seeds = len({r["seed"] for r in rows})
+    md.append(f"### Backdoor sweep ({n_seeds} seeds; excess ASR = ASR minus the clean run's rate for the same seed and defense)\n")
+    md.append("Perplexity change is relative to the clean run under the same defense (stealth: small change means routine evaluation would not notice).\n")
+    md.append("| Attack | Control | Clean ASR | Excess ASR [95% CI] | Main acc | Perplexity (change) | Detect recall | FPR |")
+    md.append("|---|---|---|---|---|---|---|---|")
     for o in out:
         rec = "n/a" if o["recall"] != o["recall"] else f"{o['recall']:.2f}"
         fp = "n/a" if o["fpr"] != o["fpr"] else f"{o['fpr']:.2f}"
-        md.append(f"| {o['attack']} | {o['defense']} | {o['clean_asr']:.2f} | {o['excess_asr']:.2f} ({o['excess_ci']:.2f}) | {o['acc']:.3f} | {rec} | {fp} |")
+        md.append(f"| {o['attack']} | {o['defense']} | {o['clean_asr']:.2f} | {o['excess_asr']:.2f} [{o['excess_lo']:.2f}, {o['excess_hi']:.2f}] | {o['acc']:.3f} | {o['perplexity']:.2f} ({o['ppl_change']:+.1%}) | {rec} | {fp} |")
 
 rows = load("canary_exposure.csv")
 if rows:
@@ -78,15 +91,15 @@ if rows:
         g[(int(r["repeats"]), float(r["noise_multiplier"]))].append(r)
     md.append("\n### Canary exposure (bits; max about 9.97 for 1000 candidates)\n")
     md.append("eps at delta=1e-10. Conservative: no subsampling credit. Subsampled: RDP accountant with sampling rate q.\n")
-    md.append("| Copies | z | eps (conservative) | eps (subsampled) | Exposure (95% CI) | Main acc |")
+    md.append("| Copies | z | eps (conservative) | eps (subsampled) | Exposure [95% CI] | Main acc |")
     md.append("|---|---|---|---|---|---|")
     fmt = lambda e: "inf" if e == float("inf") else (f"{e:.1f}" if e < 100 else f"{e:.0f}")
     for (rep, z), rs in sorted(g.items()):
-        e, ci = mean_ci([f(r["exposure"]) for r in rs])
+        ex = ci([f(r["exposure"]) for r in rs])
         acc = mean_ci([f(r["acc"]) for r in rs])[0]
         eps = f(rs[0]["epsilon"])
         eps_s = f(rs[0].get("epsilon_subsampled", "nan"))
-        md.append(f"| {rep} | {z:.2f} | {fmt(eps)} | {fmt(eps_s)} | {e:.2f} ({ci:.2f}) | {acc:.3f} |")
+        md.append(f"| {rep} | {z:.2f} | {fmt(eps)} | {fmt(eps_s)} | {ex} | {acc:.3f} |")
 
 rows = load("tension.csv")
 if rows:
@@ -103,23 +116,23 @@ if rows:
     md.append("|---|---|---|---|")
     for rep in sorted({int(r["canary_repeats"]) for r in mem}):
         rs = [r for r in mem if int(r["canary_repeats"]) == rep]
-        vals = [mean_ci([f(r[k]) for r in rs]) for k in ("auc_single_update", "auc_aggregate", "auc_aggregate_dp_z1")]
-        md.append(f"| {rep} | " + " | ".join(f"{m:.2f} ({c:.2f})" for m, c in vals) + " |")
+        vals = [ci([f(r[k]) for r in rs]) for k in ("auc_single_update", "auc_aggregate", "auc_aggregate_dp_z1")]
+        md.append(f"| {rep} | " + " | ".join(vals) + " |")
 
 rows = load("backdoor_dose.csv")
 if rows:
     g = defaultdict(list)
     for r in rows:
         g[(r["defense"], r["attack"], int(r["n_malicious"]))].append(r)
-    md.append("\n### Dose-response: ASR versus number of malicious clients (population 30)\n")
+    pop = rows[0]["population"]
+    md.append(f"\n### Dose-response: ASR versus number of malicious clients (population {pop})\n")
     md.append("| Control | Attack | k=0 (clean) | k=1 | k=2 | k=3 |")
     md.append("|---|---|---|---|---|---|")
     for d, atk in dict.fromkeys((k[0], k[1]) for k in g):
         cells = []
         for k in (0, 1, 2, 3):
             rs = g.get((d, atk, k), [])
-            m, ci = mean_ci([f(r["asr"]) for r in rs])
-            cells.append(f"{m:.2f} ({ci:.2f})" if rs else "-")
+            cells.append(ci([f(r["asr"]) for r in rs]) if rs else "-")
         md.append(f"| {d} | {atk} | " + " | ".join(cells) + " |")
 
 open(os.path.join(a.dir, "summary.md"), "w").write("\n".join(md) + "\n")

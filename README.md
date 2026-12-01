@@ -14,10 +14,10 @@ This repository holds the **evidence** for the audit (`src/`, `tests/`, `results
 ## Quick start
 ```bash
 python3 -m pip install -r requirements.txt && python3 -m pip install -e .
-make test        # 34 unit tests, ~10 s
+make test        # 35 unit tests, ~10 s
 make smoke       # end-to-end check of all three probes, ~20 s
 make quick       # 2 seeds, a few minutes on a laptop CPU -> results/quick
-make full        # 3 seeds, the scale behind results/preliminary (about an hour on 2 cores)
+make full        # 5 seeds (results/preliminary used 3), a few hours on a laptop CPU
 # also: python3 scripts/run_dose.py, scripts/summarize.py, scripts/build_register.py
 ```
 Outputs (CSVs and PNG figures) go to `results/`. Fixed seeds make runs repeatable on the same library versions.
@@ -50,7 +50,7 @@ Or keep using `make` with `make PY=python <target>` if you have it installed (fo
 ## Honest scope
 Bracketed numbers such as [9] refer to the reference list in the audit report.
 
-* **Surrogate system.** A ~30k-parameter LSTM on synthetic Markov-chain text with 30 clients. Effect sizes do not transfer to production. The direction of each comparison is the claim, and with three seeds the confidence intervals are wide.
+* **Surrogate system.** A ~30k-parameter LSTM on synthetic Markov-chain text with 30 clients. Effect sizes do not transfer to production. The direction of each comparison is the claim; intervals are percentile-bootstrap over seeds and are wide with so few seeds.
 * **Secure aggregation is modeled by visibility,** not implemented cryptographically.
 * **DP accounting** is reported two ways: conservative (rho = T / (2 z^2), no subsampling credit) and subsampled (RDP accountant with sampling rate q, a Poisson approximation of the fixed-size cohort). The canary probe adds noise levels that hit the published Gboard eps of about 15.6 and 5.6. Real deployments use DP-FTRL [9], [10].
 * **Not simulated:** the malicious-server inconsistent-model attack [26] and gradient inversion. They are scored from the literature.

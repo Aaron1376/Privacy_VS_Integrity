@@ -23,4 +23,5 @@ All probes are offline, synthetic, and CPU-only. They test a **surrogate** feder
 - Synthetic Markov-chain text, a small LSTM, 24-30 clients, 30-60 rounds, 2-3 seeds. Effect sizes will not transfer to a production model; the *direction* of each comparison is the claim.
 - Real Gboard clips and noise differently, uses DP-FTRL [9], and has defenses not published. Nothing here says a deployed system is vulnerable.
 - The inconsistent-model attack [26] and gradient inversion are not simulated.
-- Seeds: 3 for `full` (2 for `quick`). Confidence intervals are 1.96 x SE over seeds and are wide with so few.
+- Seeds: 5 for `full` (2 for `quick`). Intervals are 95% percentile-bootstrap intervals over seeds (`metrics.bootstrap_ci`, 10,000 resamples, fixed resampling seed). With 5 seeds they are still coarse, so the direction of each comparison is the claim.
+- Stealth is reported as perplexity relative to the clean run under the same defense.

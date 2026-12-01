@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import torch
 
-from pvi.metrics import auc, canary_exposure, mean_ci
+from pvi.metrics import auc, bootstrap_ci, canary_exposure, mean_ci
 from pvi.model import LSTMLM, get_vector
 
 
@@ -17,6 +17,15 @@ def test_mean_ci():
     m, ci = mean_ci([1.0, 1.0, 1.0])
     assert m == 1.0 and ci == 0.0
     assert np.isnan(mean_ci([float("nan")])[0])
+    assert mean_ci([1.0, 2.0, 3.0], method="normal")[1] == pytest.approx(1.96 / np.sqrt(3))
+
+
+def test_bootstrap_ci_brackets_mean_and_is_deterministic():
+    x = [0.1, 0.4, 0.5, 0.9, 1.0]
+    m, lo, hi = bootstrap_ci(x)
+    assert lo <= m <= hi and min(x) <= lo and hi <= max(x)
+    assert bootstrap_ci(x) == (m, lo, hi)
+    assert bootstrap_ci([2.0]) == (2.0, 2.0, 2.0)
 
 
 def test_exposure_bounded_for_untrained_model():
