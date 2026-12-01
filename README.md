@@ -49,15 +49,17 @@ Or keep using `make` with `make PY=python <target>` if you have it installed (fo
 2. **Canary exposure** (`probes/canary.py`): memorization of a planted random sequence versus DP noise.
 3. **Secagg versus inspection** (`probes/tension.py`): detection AUC when updates are visible, against membership-inference AUC from the same visibility.
 
+Follow-up probes run with `scripts/run_extra.py --only <name>`: `scaling`, `dba`, `gate`, `schedules`, `malserver` (inconsistent-model attack) and `flower` (Flower cross-check).
+
 ## Honest scope
 Bracketed numbers such as [9] refer to the reference list in the audit report.
 
 * **Surrogate system.** A ~30k-parameter LSTM on synthetic Markov-chain text with 30 clients. Effect sizes do not transfer to production. The direction of each comparison is the claim; intervals are percentile-bootstrap over seeds and are wide with so few seeds.
 * **Secure aggregation is modeled by visibility,** not implemented cryptographically.
 * **DP accounting** is reported two ways: conservative (rho = T / (2 z^2), no subsampling credit) and subsampled (RDP accountant with sampling rate q, a Poisson approximation of the fixed-size cohort). The canary probe adds noise levels that hit the published Gboard eps of about 15.6 and 5.6. Real deployments use DP-FTRL [9], [10].
-* **Not simulated:** the malicious-server inconsistent-model attack [26] and gradient inversion. They are scored from the literature.
-* **Flower.** The abstract names Flower. The probes use the in-repo simulator because it can model secagg visibility and norm-matched attackers directly. `src/pvi/flower_adapter.py` plugs the same model and training step into Flower for the honest-client path; it is not exercised by the tests.
-* **Data.** Synthetic by default. `python scripts/get_shakespeare.py` downloads the LEAF Shakespeare partition [30] (TensorFlow Federated packaging, one client per speaking role) into the ignored `data/` folder; then pass `--data shakespeare` to `run_all.py` or `run_extra.py` (needs `pip install h5py`).
+* **Malicious server.** `probes/malicious_server.py` simulates the inconsistent-model attack [26] with an inert model (all weights zero except the output bias) and a client-side model-consistency check. The split broadcast is modeled, not a real network protocol, and the check assumes clients can compare model hashes (for example through a public log). Gradient inversion is still not simulated.
+* **Flower.** The abstract names Flower. The main probes use the in-repo simulator because it can model secagg visibility and robust aggregation rules directly. `src/pvi/flower_adapter.py` runs the same model, clients and attacks through Flower's own server loop, `FedAvg` and `DifferentialPrivacyServerSideFixedClipping`, and `probes/flower_check.py` reruns the open, clipped and clipped+DP backdoor conditions on both engines as a cross-check (`pip install flwr`; the Flower tests are skipped without it).
+* **Data.** Synthetic by default. `python scripts/get_shakespeare.py` downloads the LEAF Shakespeare partition [30] (TensorFlow Federated packaging, one client per speaking role) into the ignored `data/` folder; then pass `--data shakespeare` to `run_all.py` or `run_extra.py` (needs `pip install h5py`). The proposal also named a Reddit comment corpus; it is not used because its download hosts (Google Drive, pushshift, Hugging Face) were not reachable from the environments used.
 
 ## Reproducing the headline numbers
 `make full` plus `python scripts/run_dose.py --scale full --out results/full/backdoor_dose.csv` regenerate `results/full/`, which should match the committed `results/v2/` (same seeds, same code). `results/v2` was produced by running each probe and seed in a separate process and concatenating the per-seed CSVs in seed order; every run is seeded per seed, so the rows should match a sequential run on the same library versions. Then `python scripts/summarize.py --dir results/full` and `python scripts/make_figures.py --in results/full --out results/full` build the tables and figures.
