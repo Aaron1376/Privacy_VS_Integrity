@@ -131,7 +131,7 @@ if rows:
         ax.set_ylim(-0.02, 1.05)
     axes[0].set_ylabel("Backdoor success rate")
     axes[0].legend(fontsize=7)
-    fig.suptitle("Dose-response (k=0 is the clean baseline; seed 0 trigger baseline is inflated, see report)", fontsize=8)
+    fig.suptitle("Dose-response (k=0 is the clean baseline; population of 30 clients)", fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(a.out, "fig_dose_response.png"), dpi=160)
     plt.close(fig)
