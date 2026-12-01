@@ -39,6 +39,20 @@ The proposal (initial report, Section IV) and `probe_design.md` number their hyp
 
 Ranking by raw score would treat FL-7 (DP misreading) as tied with the backdoor risks, although a cheap disclosure control removes most of it. Ranking by residual score instead isolates FL-1: the single-client backdoor is the integrity risk that the standard control (clipping) did not reduce at all.
 
+## Follow-up results (Priority 2)
+
+Synthetic numbers are from `results/v2` (5 seeds); real-text numbers from `results/v2_shakespeare`.
+
+| Question | Result | Effect on the findings above |
+|---|---|---|
+| Does the stealth/strength trade-off of update scaling hold? | Without clipping, perplexity rises from +0.9% (boost 1) to +150% (boost 8) while ASR stays 1.00. Under clipping every boost gives ASR 1.00 at no perplexity cost. Norm filtering stops every boost of 2 or more but not boost 1. | Supports P1: boosting buys nothing an unboosted attacker lacks and costs stealth. |
+| Does P2 (clipping fails) survive production-realistic attackers? | Clipping stops a single boosted attacker (1.00 open, 0.00 clip) and attackers who act every 10th round (0.08). The trigger backdoor stays at 1.00 for 50 rounds after a persistent coalition stops; the edge-case backdoor decays to about 0.3. | Refines P2: clipping works against brief or rare attacks and fails against persistent ones, and a trigger backdoor that gets in does not wash out. |
+| Is a distributed (DBA) Sybil attack harder to stop? | Same ASR as a coalition sharing the full trigger (1.00 under clip, norm and cosine inspection) and no easier to detect (norm AUC 1.00 unclipped, about 0.5 clipped, for both). | FL-2 is confirmed as stated; splitting the trigger is not needed in this surrogate. |
+| Can the operator catch a backdoor without seeing updates? | Release-gate scan: AUC 1.00 under clipping (15/15 attacked runs flagged, 1/5 clean runs flagged); AUC 0.89 under bounded secagg with DP (6/15 flagged at the pilot threshold). Target identified in 26 of 30 attacked runs overall. | Supports moving detection to the release gate (FL-6), with less power when DP noise is added. |
+| Do the trends hold on real text (LEAF Shakespeare)? | Clipping, DP and secagg results match. The tension probe matches. The canary split (private vs shared secret) matches. Coordinate median and norm filtering stop every attack on Shakespeare but not on synthetic text. | The main claims transfer; how well inspection rules work depends on the data (see the note below). |
+
+**Note on inspection rules.** On both datasets a malicious update is about twice the median honest norm (synthetic 3.0 vs 1.6, Shakespeare 2.2 vs 1.1 in a 40-round check), and the norm filter's cut-off is exactly twice the median. Whether it catches unboosted attackers is therefore close to a coin flip on the threshold, and should not be read as a robust difference between the datasets.
+
 ## Surrogate limits that bound these conclusions
 - Synthetic Markov-chain text and a ~30k-parameter LSTM; effect sizes will not transfer, the direction of each comparison is the claim.
 - The backdoor sweep gives the attacker 10% of a 30-client population; the dose-response table shows how results change with 1-3 attackers.

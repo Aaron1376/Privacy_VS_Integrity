@@ -19,6 +19,13 @@ All probes are offline, synthetic, and CPU-only. They test a **surrogate** feder
 - **Privacy:** membership-inference AUC for "this update came from the canary client" using a single visible update versus the average of the round's updates (what secagg leaves).
 - **H5** visibility raises detection AUC and also raises membership AUC. Secagg removes both.
 
+## Follow-up probes (`scripts/run_extra.py`)
+- **Update scaling** (`backdoor.run_scaling`): trigger attack, boost 1-32, under open, clip and norm filtering; ASR and perplexity change against a clean run.
+- **Attacker schedules** (`probes/realism.py`): continuous, stop after round 50 (durability), every 10th round (low participation), and a single boosted attacker in one late round (model replacement [13]); ASR recorded at every evaluation round.
+- **Distributed trigger** (`backdoor.run_dba`): DBA [17], where each colluding client plants one of the two trigger tokens, against a coalition sharing the full trigger; 2 and 4 attackers of 30.
+- **Release-gate scan** (`release_gate.py`, `probes/gate.py`): compares the released model with a reference model trained on clean held-out text; flags an input token that drives predictions to one output. Works without seeing any update, so it is compatible with secure aggregation. Threshold 0.95 was set on a two-seed pilot; AUC is the threshold-free measure.
+- **Real text**: the backdoor sweep, tension probe and a reduced canary probe on the LEAF Shakespeare partition [30] (`--data shakespeare`).
+
 ## Limits that matter
 - Synthetic Markov-chain text, a small LSTM, 24-30 clients, 30-60 rounds, 2-3 seeds. Effect sizes will not transfer to a production model; the *direction* of each comparison is the claim.
 - Real Gboard clips and noise differently, uses DP-FTRL [9], and has defenses not published. Nothing here says a deployed system is vulnerable.
