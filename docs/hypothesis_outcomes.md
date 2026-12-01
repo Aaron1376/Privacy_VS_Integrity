@@ -25,8 +25,13 @@ The proposal (initial report, Section IV) and `probe_design.md` number their hyp
 | Membership inference from one visible update | AUC 0.79 [0.63, 0.90] (1 copy) to 1.00 (16 copies). |
 | ... from the secagg aggregate | 0.66 [0.60, 0.72] to 1.00. |
 | ... from the aggregate plus DP (z = 1) | 0.53 to 0.59. |
+| ... when a malicious server sends inconsistent models (secagg on) | The target's update is recovered exactly (cosine 1.000). AUC 0.81 [0.66, 0.91] at 1 copy (secagg aggregate: 0.66), 1.00 at 4 and 16 copies. |
+| ... same, with distributed DP (z = 1) | 0.54-0.55, close to chance at every copy count. |
+| ... same, with a client-side model-consistency check | Every split broadcast detected (100% of attempts); the server is left with honest-round AUC. |
 
 **Outcome: supported, with a refinement.** Visibility does create privacy risk, and secagg removes the server's ability to inspect. But once clipping is in place, the inspection signal that secagg removes is close to worthless against a clip-aware attacker. The trade-off is therefore real mainly for *unclipped* or boosted attacks; against clipped attackers, inspection was never going to help, and detection has to move to the release gate.
+
+**Secure aggregation alone does not stop a malicious server.** With inconsistent models the server gets one client's exact update through secagg, which is the single-visible-update case again. Two controls close it in the simulation: distributed DP (noise added by clients, which the server cannot skip) and a consistency check on the broadcast model. Central DP does not, because the attacking server is the one meant to add the noise.
 
 ## Raw versus residual ranking (research question 3)
 
@@ -53,6 +58,7 @@ Synthetic numbers are from `results/v2` (5 seeds); real-text numbers from `resul
 | Does P2 (clipping fails) survive production-realistic attackers? | Clipping stops a single boosted attacker (1.00 open, 0.00 clip) and attackers who act every 10th round (0.08). The trigger backdoor stays at 1.00 for 50 rounds after a persistent coalition stops; the edge-case backdoor decays to about 0.3. | Refines P2: clipping works against brief or rare attacks and fails against persistent ones, and a trigger backdoor that gets in does not wash out. |
 | Is a distributed (DBA) Sybil attack harder to stop? | Same ASR as a coalition sharing the full trigger (1.00 under clip, norm and cosine inspection) and no easier to detect (norm AUC 1.00 unclipped, about 0.5 clipped, for both). | FL-2 is confirmed as stated; splitting the trigger is not needed in this surrogate. |
 | Can the operator catch a backdoor without seeing updates? | Release-gate scan: AUC 1.00 under clipping (15/15 attacked runs flagged, 1/5 clean runs flagged); AUC 0.89 under bounded secagg with DP (6/15 flagged at the pilot threshold). Target identified in 26 of 30 attacked runs overall. | Supports moving detection to the release gate (FL-6), with less power when DP noise is added. |
+| Do the results depend on the in-repo simulator? | Flower's server loop, `FedAvg` and DP wrapper give the same outcomes: trigger and edge-case ASR 0.98-1.00 open and clipped on both engines; edge case under clip+DP 0.77 [0.70, 0.85] (simulator) vs 0.67 [0.51, 0.79] (Flower); accuracy within 0.02 in every condition. | The headline backdoor results are not an artefact of the simulator. |
 | Do the trends hold on real text (LEAF Shakespeare)? | Clipping, DP and secagg results match. The tension probe matches. The canary split (private vs shared secret) matches. Coordinate median and norm filtering stop every attack on Shakespeare but not on synthetic text. | The main claims transfer; how well inspection rules work depends on the data (see the note below). |
 
 **Note on inspection rules.** On both datasets a malicious update is about twice the median honest norm (synthetic 3.0 vs 1.6, Shakespeare 2.2 vs 1.1 in a 40-round check), and the norm filter's cut-off is exactly twice the median. Whether it catches unboosted attackers is therefore close to a coin flip on the threshold, and should not be read as a robust difference between the datasets.
@@ -61,4 +67,5 @@ Synthetic numbers are from `results/v2` (5 seeds); real-text numbers from `resul
 - Synthetic Markov-chain text and a ~30k-parameter LSTM; effect sizes will not transfer, the direction of each comparison is the claim.
 - The backdoor sweep gives the attacker 10% of a 30-client population; the dose-response table shows how results change with 1-3 attackers.
 - Subsampled accounting assumes Poisson sampling; the simulator samples fixed-size cohorts, so the eps values are an approximation.
-- Secure aggregation is modeled by visibility, not cryptography; the malicious-server inconsistency attack is not simulated.
+- Secure aggregation is modeled by visibility, not cryptography; the malicious-server inconsistency attack is simulated as a split broadcast, not a network protocol.
+- Real text is LEAF Shakespeare only; the Reddit corpus named in the proposal could not be downloaded from the environments used.
