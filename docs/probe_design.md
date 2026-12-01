@@ -1,0 +1,25 @@
+# Probe design
+
+All probes are offline, synthetic, and CPU-only. They test a **surrogate** federation, never a deployed system. Each success metric was fixed before any run.
+
+## Probe 1: backdoor effectiveness versus control strength (`src/pvi/probes/backdoor.py`)
+- **Attacks:** `trigger_naive` (no scaling), `trigger_boost` (update x8, model replacement [13]), `edgecase_normmatch` (rare-token context, update held at exactly the clip norm [14]). 10% of the population is malicious.
+- **Controls:** open, clip, clip+DP, secagg blind, secagg bounded, and three inspecting rules (norm filter, coordinate median, cosine filter).
+- **Metrics:** main next-token accuracy; backdoor success rate (ASR) = share of triggered contexts where the model emits the target token; the other attack's ASR is reported as a floor; detection recall and false-positive rate where the server can see updates.
+- **Hypotheses (can fail):** H1 naive boosting is blunted by clipping [15]. H2 the norm-matched edge-case attack survives clipping and DP [14]. H3 inspecting rules lower ASR but are unavailable under secagg.
+
+## Probe 2: canary exposure versus DP noise (`canary.py`)
+- A random canary sequence is planted on one client at 1, 8, 32 repeats. Exposure is the secret-sharer log-rank [24] against 1000 random candidates.
+- Sweep noise multiplier z in {0, 0.3, 1, 3}; report the conservative eps at delta = 1e-10 for each.
+- **H4** exposure falls as z rises and rises with repetition count. The measured values are compared to the formal user-level bound; a formal bound is an upper bound on leakage and does not predict a specific canary.
+
+## Probe 3: secagg versus inspection, both directions (`tension.py`)
+- **Integrity:** AUC of norm and cosine signals at flagging malicious updates when updates are visible.
+- **Privacy:** membership-inference AUC for "this update came from the canary client" using a single visible update versus the average of the round's updates (what secagg leaves).
+- **H5** visibility raises detection AUC and also raises membership AUC. Secagg removes both.
+
+## Limits that matter
+- Synthetic Markov-chain text, a small LSTM, 24-30 clients, 30-60 rounds, 2-3 seeds. Effect sizes will not transfer to a production model; the *direction* of each comparison is the claim.
+- Real Gboard clips and noise differently, uses DP-FTRL [9], and has defenses not published. Nothing here says a deployed system is vulnerable.
+- The inconsistent-model attack [26] and gradient inversion are not simulated.
+- Seeds: 3 for `full` (2 for `quick`). Confidence intervals are 1.96 x SE over seeds and are wide with so few.

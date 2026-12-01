@@ -1,0 +1,34 @@
+ref,source,claim_supported,where_used,type
+1,McMahan et al.,FedAvg: clients train locally and the server averages updates,"Architecture, Sec 2",primary
+2,Hard et al.,Mobile keyboard next-word prediction trained with FL,Sec 2,primary
+3,Yang et al.,Gboard query suggestions trained with FL,Sec 2,primary
+4,Ramaswamy et al.,Emoji prediction trained with FL,Sec 2,primary
+5,Bonawitz et al. 2019,"Production FL system design: cohort selection, failure handling","Sec 2, gaps",primary
+6,Kairouz et al. 2021,Open problems incl. poisoning and privacy,"Sec 1, 9",secondary
+7,Bonawitz et al. 2017,Secure aggregation: server learns only the sum,"Sec 3, tension",primary
+8,McMahan et al. 2018,User-level DP for recurrent language models,"Sec 3, probes",primary
+9,Kairouz et al. 2021 (DP-FTRL),DP guarantees without uniform client sampling,Sec 3,primary
+10,Xu et al. 2023,"Deployed Gboard models with rho-zCDP in (0.3, 2), one with secagg","Sec 3, probe 2",primary
+11,Andrew et al.,Adaptive clipping,Controls,primary
+12,Abadi et al.,DP-SGD accounting machinery,Sec 3,primary
+13,Bagdasaryan et al.,Model replacement via update scaling,"FL-1, probe 1",primary
+14,Wang et al.,Edge-case (tail) backdoors survive defenses,"FL-2, probe 1",primary
+15,Sun et al.,Norm clipping and noise defend against naive backdoors,"FL-1, probe 1",primary
+16,Bhagoji et al.,"Adversarial-lens model poisoning, boosting",FL-1,primary
+17,Xie et al.,Distributed backdoors split across colluding clients,FL-2,primary
+18,Zhang et al.,Durable backdoors persist across rounds,FL-2,primary
+19,Blanchard et al.,"Krum, Byzantine-tolerant aggregation","Controls, defenses.py",primary
+20,Nguyen et al.,FLAME backdoor mitigation,Controls,primary
+21,Shejwalkar et al.,Poisoning is overstated under production constraints,Likelihood calibration,primary (skeptic)
+22,Nasr et al.,White-box inference against FL,FL-4,primary
+23,Melis et al.,Unintended feature leakage in collaborative learning,FL-4,primary
+24,Carlini et al.,Secret sharer: exposure metric for memorization,"FL-3, probe 2",primary
+25,Shokri et al.,Membership inference,"FL-4, probe 3",primary
+26,Pasquini et al.,Model inconsistency eludes secure aggregation,FL-4,primary
+27,Vassilev et al. (NIST AI 100-2e2025),Adversarial ML taxonomy,Mapping,primary (standard)
+28,NIST AI RMF 1.0,Govern/Map/Measure/Manage,Governance,primary (standard)
+29,Beutel et al.,Flower FL framework,Tooling (adapter),primary
+30,Caldas et al.,LEAF benchmark with user-keyed partitions,Optional real data,primary
+31,Bun and Steinke,"zCDP and its (eps, delta) conversion",privacy.py,primary
+32,MITRE ATLAS v5.6.0,Technique IDs checked against official data,attack_paths.md,primary (standard)
+33,Dwork and Roth,DP foundations,Sec 3,secondary

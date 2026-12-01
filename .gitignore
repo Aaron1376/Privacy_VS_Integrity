@@ -12,6 +12,5 @@ results/full/
 data/
 *.pt
 
-# Kept local only (not published)
-docs/
+# Local report drafts (not published). The audit documents in docs/ are tracked.
 REPORT.md

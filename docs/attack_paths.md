@@ -1,0 +1,39 @@
+# Attack-path narratives (Actor -> Entry point -> Technique -> Asset -> Impact)
+
+ATLAS IDs below were checked against the official ATLAS data (v5.6.0). NIST references are to the AI 100-2e2025 taxonomy [27] at category level.
+
+## FL-1 Single-client model-replacement backdoor
+**Malicious client -> local training -> joint main-task and backdoor training with update scaling -> global model integrity -> hidden targeted behavior shipped fleet-wide.**
+The attacker boosts its update so that after averaging it dominates, while clean accuracy stays intact so routine evaluation does not fire [13], [16].
+ATLAS: AML.T0020 Poison Training Data; AML.T0018.000 Poison AI Model; AML.T0043.004 Insert Backdoor Trigger. NIST: poisoning (backdoor).
+Probe: `backdoor.py` conditions `trigger_naive`, `trigger_boost`.
+
+## FL-2 Sybil coalition and edge-case backdoor evading clipping
+**Sybil coalition -> distributed local training with updates held at the clip norm, targeting the tail of the input distribution -> global model integrity -> persistent targeted behavior that survives the standard defense [14], [17], [18].**
+ATLAS: AML.T0020; AML.T0018.000; AML.T0043.004.
+Probe: `backdoor.py` condition `edgecase_normmatch`.
+
+## FL-3 Unintended memorization and post-release extraction
+**Any user (no adversary at training time) -> rare sequence typed repeatedly -> memorization by the global model -> training-data privacy -> sequence recovered by any holder of the shipped model [24].**
+ATLAS: AML.T0024.000 Infer Training Data Membership (closest technique; extraction from a public model is its consequence). NIST: privacy (memorization / extraction).
+Probe: `canary.py`.
+
+## FL-4 Server-side inference and secure-aggregation evasion
+**Honest-but-curious or malicious server -> observes updates, or serves inconsistent models to isolate one client -> gradient-based membership or property inference [22], [23], [25], [26] -> training-data privacy -> user-level disclosure.**
+ATLAS: AML.T0024.000 Infer Training Data Membership. NIST: privacy (membership inference).
+Probe: `tension.py` (membership AUC, single update vs aggregate). The inconsistent-model attack itself [26] is **not** simulated; it is cited, scored, and flagged as a documented gap.
+
+## FL-5 Unverifiable Sybil resistance (governance gap)
+**Sybil coalition -> device enrollment -> eligibility checks whose strength is not publicly specified [5] -> cohort composition -> attacker share of every round larger than assumed.**
+Evidence is an absence: the public record does not let an outsider evaluate attestation strength. Scored as a finding, not as a demonstrated attack.
+ATLAS: AML.T0059 Erode Dataset Integrity (closest fit for corrupting the training population).
+
+## FL-6 Secagg/inspection blind spot (the central tension)
+**Malicious client -> update submission -> secure aggregation hides it from the server -> no update-level anomaly detection possible -> backdoor reaches the release gate unseen.**
+This is the structural trade-off the project measures: probe 3 quantifies the detection power that visibility would give, and probe 1 compares it with bounded secagg.
+ATLAS: AML.T0020; AML.T0018.000.
+
+## FL-7 Misreading the DP guarantee
+**Operator or reader -> published rho-zCDP value -> treated as "private" without converting to (eps, delta) -> overconfidence in protection [10].**
+rho 0.3 -> eps about 5.56 and rho 2 -> eps about 15.57 at delta = 1e-10 (verified in `tests/test_privacy.py`). These are formal user-level bounds, not statements about any particular canary.
+No ATLAS technique (this is a governance and communication risk).
