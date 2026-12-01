@@ -41,6 +41,7 @@ Or keep using `make` with `make PY=python <target>` if you have it installed (fo
 | `scripts/` | `run_all.py` (all three probes), `run_dose.py` (backdoor dose-response), `summarize.py` (tables in `summary.md`), `make_figures.py`, `build_register.py` (risk register and heatmap) |
 | `docs/` | Audit documents: architecture, adversary model, attack paths, control stack, probe design, risk scales, risk register (`risk_register.csv` is the input to `build_register.py`), hypothesis outcomes, evidence inventory, references, timeline |
 | `results/v2/` | Committed CSVs, tables (`summary.md`) and figures from the 5-seed run with the corrected backdoor baseline, subsampled DP accounting and shared-secret canaries. This is the run reported in the audit |
+| `results/v2_shakespeare/` | The backdoor sweep (5 seeds), tension probe (5 seeds) and a reduced canary probe (3 seeds; one user x 32 copies and 16 users x 8 copies) on the LEAF Shakespeare partition, to check the synthetic trends on real text |
 | `results/preliminary/` | First 3-seed run, kept for comparison (target token 5, conservative accounting only, normal-approximation intervals) |
 
 ## The three probes
