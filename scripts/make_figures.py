@@ -14,8 +14,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from pvi.metrics import mean_ci  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--in", dest="inp", default="results/preliminary")
-ap.add_argument("--out", default="results/preliminary")
+ap.add_argument("--in", dest="inp", default="results/v2")
+ap.add_argument("--out", default="results/v2")
 a = ap.parse_args()
 
 

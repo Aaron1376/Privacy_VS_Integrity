@@ -13,6 +13,7 @@ quick:
 full:
 	$(PY) scripts/run_all.py --scale full --out results/full
 figures:
-	$(PY) scripts/make_figures.py --in results/preliminary --out results/preliminary
+	$(PY) scripts/summarize.py --dir results/v2
+	$(PY) scripts/make_figures.py --in results/v2 --out results/v2
 clean:
 	rm -rf results/scratch results/quick .pytest_cache

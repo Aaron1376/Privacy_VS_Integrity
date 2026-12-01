@@ -11,7 +11,7 @@ import math  # noqa: E402
 from pvi.metrics import bootstrap_ci, mean_ci  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--dir", default="results/preliminary")
+ap.add_argument("--dir", default="results/v2")
 a = ap.parse_args()
 
 

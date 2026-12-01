@@ -12,7 +12,7 @@ from pvi.probes import backdoor, canary, tension  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--scale", default="quick", choices=["smoke", "quick", "full"])
-ap.add_argument("--out", default="results/preliminary")
+ap.add_argument("--out", default="results/full")
 ap.add_argument("--only", default="", help="comma list: backdoor,canary,tension")
 a = ap.parse_args()
 only = set(filter(None, a.only.split(",")))

@@ -40,7 +40,8 @@ Or keep using `make` with `make PY=python <target>` if you have it installed (fo
 | `tests/` | Unit tests, including the rho-to-epsilon conversion check |
 | `scripts/` | `run_all.py` (all three probes), `run_dose.py` (backdoor dose-response), `summarize.py` (tables in `summary.md`), `make_figures.py`, `build_register.py` (risk register and heatmap) |
 | `docs/` | Audit documents: architecture, adversary model, attack paths, control stack, probe design, risk scales, risk register (`risk_register.csv` is the input to `build_register.py`), evidence inventory, references, timeline |
-| `results/preliminary/` | Committed CSVs and figures from the 3-seed run |
+| `results/v2/` | Committed CSVs, tables (`summary.md`) and figures from the 5-seed run with the corrected backdoor baseline, subsampled DP accounting and shared-secret canaries. This is the run reported in the audit |
+| `results/preliminary/` | First 3-seed run, kept for comparison (target token 5, conservative accounting only, normal-approximation intervals) |
 
 ## The three probes
 1. **Backdoor sweep** (`probes/backdoor.py`): trigger and edge-case backdoors against open, clipped, DP, secure-aggregation and inspecting defenses.
@@ -58,7 +59,7 @@ Bracketed numbers such as [9] refer to the reference list in the audit report.
 * **Data.** Synthetic by default. `data.load_leaf_shakespeare` loads the LEAF Shakespeare partition [30] if you download it yourself.
 
 ## Reproducing the headline numbers
-`make full` regenerates `results/full/`; the committed `results/preliminary/` is the run reported in the audit.
+`make full` plus `python scripts/run_dose.py --scale full --out results/full/backdoor_dose.csv` regenerate `results/full/`, which should match the committed `results/v2/` (same seeds, same code). `results/v2` was produced by running each probe and seed in a separate process and concatenating the per-seed CSVs in seed order; every run is seeded per seed, so the rows should match a sequential run on the same library versions. Then `python scripts/summarize.py --dir results/full` and `python scripts/make_figures.py --in results/full --out results/full` build the tables and figures.
 
 ## License
 MIT. See `LICENSE`.

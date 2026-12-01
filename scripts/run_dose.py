@@ -12,7 +12,7 @@ from pvi.probes import backdoor  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--scale", default="full")
 ap.add_argument("--seeds", default="")
-ap.add_argument("--out", default="results/preliminary/backdoor_dose.csv")
+ap.add_argument("--out", default="results/full/backdoor_dose.csv")
 a = ap.parse_args()
 seeds = [int(s) for s in a.seeds.split(",")] if a.seeds else None
 backdoor.run_dose(a.scale, a.out, seeds)
