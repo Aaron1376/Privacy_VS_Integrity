@@ -6,3 +6,5 @@ pyyaml>=6.0
 pytest>=8.0
 # Optional: Flower adapter (src/pvi/flower_adapter.py). The probes do not need it.
 # flwr>=1.8
+# Optional: LEAF Shakespeare data (scripts/get_shakespeare.py, --data shakespeare)
+# h5py>=3.9

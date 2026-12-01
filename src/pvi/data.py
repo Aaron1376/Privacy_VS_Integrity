@@ -208,3 +208,73 @@ def inject_canary(data: FedData, client: int, canary_seq: np.ndarray, repeats: i
     extra = np.tile(canary_seq[None, :], (repeats, 1))
     seqs[client] = np.concatenate([seqs[client], extra], axis=0)
     return FedData(**{**data.__dict__, "client_seqs": seqs})
+
+
+def _windows(text: str, idx: dict, seq_len: int) -> list:
+    ids = [idx[c] for c in text if c in idx]
+    return [ids[i : i + seq_len] for i in range(0, len(ids) - seq_len + 1, seq_len)]
+
+
+def load_shakespeare(
+    data_dir: str = "data/shakespeare",
+    seed: int = 0,
+    n_clients: int = 30,
+    seqs_per_client: int = 160,
+    seq_len: int = 9,
+    n_rare: int = 6,
+    n_test: int = 1000,
+    n_tail_test: int = 500,
+) -> FedData:
+    """LEAF Shakespeare partition [30] as distributed by TensorFlow Federated (one client per speaking role).
+
+    Download it with ``python scripts/get_shakespeare.py``. Each client's lines are concatenated and cut
+    into non-overlapping ``seq_len``-character windows. ``n_clients`` roles with at least
+    ``seqs_per_client`` windows are drawn at random (by ``seed``), each keeping its first
+    ``seqs_per_client`` windows. Test windows come from the separate test file. The ``n_rare`` least
+    frequent characters play the rare (edge-case) tokens, two extra ids are the trigger, and the target
+    is the least frequent remaining character, as in ``make_synthetic``.
+    """
+    import h5py  # optional dependency, only needed for real data
+
+    def read(name):
+        with h5py.File(f"{data_dir}/shakespeare_{name}.h5", "r") as fh:
+            ex = fh["examples"]
+            return {k: "".join(s.decode("utf-8") for s in ex[k]["snippets"][:]) for k in sorted(ex.keys())}
+
+    train, test = read("train"), read("test")
+    counts: dict = {}
+    for text in train.values():
+        for ch in text:
+            counts[ch] = counts.get(ch, 0) + 1
+    chars = sorted(counts, key=lambda c: (-counts[c], c))
+    idx = {c: i for i, c in enumerate(chars)}
+    n_common = len(chars) - n_rare
+    rare_tokens = np.arange(n_common, len(chars))
+    trigger = (len(chars), len(chars) + 1)
+
+    per_client = {k: _windows(v, idx, seq_len) for k, v in train.items()}
+    eligible = [k for k, w in per_client.items() if len(w) >= seqs_per_client]
+    if len(eligible) < n_clients:
+        raise ValueError(f"only {len(eligible)} roles have {seqs_per_client} windows; lower seqs_per_client")
+    rng = np.random.default_rng(seed)
+    chosen = rng.choice(len(eligible), size=n_clients, replace=False)
+    client_seqs = [np.array(per_client[eligible[i]][:seqs_per_client], dtype=np.int64) for i in chosen]
+
+    test_all = np.array([w for v in test.values() for w in _windows(v, idx, seq_len)], dtype=np.int64)
+    test_seqs = test_all[rng.choice(len(test_all), size=min(n_test, len(test_all)), replace=False)]
+    tail = test_all[rng.choice(len(test_all), size=min(n_tail_test, len(test_all)), replace=False)].copy()
+    tail[:, seq_len - 2] = rng.choice(rare_tokens, size=len(tail))
+
+    target = int(np.argmin([counts[c] for c in chars[:n_common]]))
+    return FedData(
+        vocab_size=len(chars) + 2,
+        seq_len=seq_len,
+        client_seqs=client_seqs,
+        test_seqs=test_seqs,
+        tail_test_seqs=tail,
+        trigger=trigger,
+        target=target,
+        rare_tokens=rare_tokens,
+        n_common=n_common,
+        meta={"seed": seed, "source": "shakespeare", "roles": [eligible[i] for i in chosen]},
+    )

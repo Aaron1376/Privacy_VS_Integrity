@@ -1,5 +1,11 @@
 """Run scales so the same code serves unit tests, a quick demo, and the full reduced-scale study."""
 
+import os
+
+# Which data the probes use: "synthetic" (default) or "shakespeare" (LEAF partition, see
+# scripts/get_shakespeare.py). Set with the PVI_DATA environment variable or --data on the run scripts.
+DATASET = os.environ.get("PVI_DATA", "synthetic")
+
 SCALES = {
     "smoke": dict(n_clients=12, seqs_per_client=48, rounds=6, clients_per_round=5, seeds=[0], eval_every=3),
     "quick": dict(n_clients=24, seqs_per_client=96, rounds=40, clients_per_round=8, seeds=[0, 1], eval_every=10),

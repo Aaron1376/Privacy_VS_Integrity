@@ -14,7 +14,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--scale", default="quick", choices=["smoke", "quick", "full"])
 ap.add_argument("--out", default="results/full")
 ap.add_argument("--only", default="", help="comma list: backdoor,canary,tension")
+ap.add_argument("--data", default="synthetic", choices=["synthetic", "shakespeare"])
 a = ap.parse_args()
+from pvi import scale as _scale  # noqa: E402
+
+_scale.DATASET = a.data
 only = set(filter(None, a.only.split(",")))
 
 if not only or "backdoor" in only:

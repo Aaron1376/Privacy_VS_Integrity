@@ -2,14 +2,24 @@ import csv
 import os
 from pathlib import Path
 
-from ..data import make_synthetic
+from .. import scale as scales
+from ..data import load_shakespeare, make_synthetic
 from ..fl import FLConfig
 from ..scale import SCALES
 
 
+def make_data(seed: int, n_clients: int, seqs_per_client: int):
+    """Synthetic or LEAF Shakespeare data, depending on ``scale.DATASET``."""
+    if scales.DATASET == "shakespeare":
+        return load_shakespeare(seed=seed, n_clients=n_clients, seqs_per_client=seqs_per_client)
+    if scales.DATASET != "synthetic":
+        raise ValueError(f"unknown dataset {scales.DATASET!r}")
+    return make_synthetic(seed=seed, n_clients=n_clients, seqs_per_client=seqs_per_client)
+
+
 def data_for(scale: str, seed: int):
     s = SCALES[scale]
-    return make_synthetic(seed=seed, n_clients=s["n_clients"], seqs_per_client=s["seqs_per_client"])
+    return make_data(seed, s["n_clients"], s["seqs_per_client"])
 
 
 def base_cfg(scale: str, seed: int, **over) -> FLConfig:

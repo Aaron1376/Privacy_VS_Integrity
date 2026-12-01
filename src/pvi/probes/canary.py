@@ -18,12 +18,12 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..data import inject_canary, make_synthetic
+from ..data import inject_canary
 from ..fl import FLConfig, run_federation
 from ..metrics import canary_exposure
 from ..privacy import noise_for_epsilon
 from ..scale import DP_SCALES, GBOARD_EPS
-from .common import write_csv
+from .common import make_data, write_csv
 
 NOISE = [0.0, 0.3, 1.0]
 # (holders, copies per holder)
@@ -44,7 +44,7 @@ def run(scale: str = "quick", out: str = "results/preliminary/canary_exposure.cs
     noise = noise if noise is not None else noise_levels(scale)
     rows = []
     for seed in s["seeds"]:
-        data0 = make_synthetic(seed=seed, n_clients=s["n_clients"], seqs_per_client=s["seqs_per_client"])
+        data0 = make_data(seed, s["n_clients"], s["seqs_per_client"])
         rng = np.random.default_rng(1000 + seed)
         canary = rng.integers(0, data0.n_common, size=data0.seq_len)
         for holders, rep in canaries:

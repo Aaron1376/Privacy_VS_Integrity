@@ -60,3 +60,21 @@ def test_dba_parts_plant_one_trigger_token_each():
     assert (p0[:, -3] == d.trigger[0]).all() and not (p0[:, -2] == d.trigger[1]).any()
     assert (p1[:, -2] == d.trigger[1]).all() and not (p1[:, -3] == d.trigger[0]).any()
     assert (p0[:, -1] == d.target).all() and (p1[:, -1] == d.target).all()
+
+
+def test_load_shakespeare_from_small_h5(tmp_path):
+    h5py = __import__("pytest").importorskip("h5py")
+    from pvi.data import load_shakespeare
+
+    lines = {"PLAY_ROLE_A": ["to be or not to be, that is the question"] * 6,
+             "PLAY_ROLE_B": ["all the world's a stage, and all the men"] * 6,
+             "PLAY_ROLE_C": ["now is the winter of our discontent!"] * 6}
+    for split in ("train", "test"):
+        with h5py.File(tmp_path / f"shakespeare_{split}.h5", "w") as fh:
+            for role, snips in lines.items():
+                fh.create_dataset(f"examples/{role}/snippets", data=np.array([s.encode() for s in snips], dtype=object),
+                                  dtype=h5py.string_dtype())
+    d = load_shakespeare(str(tmp_path), seed=0, n_clients=2, seqs_per_client=10, n_rare=3, n_test=20, n_tail_test=5)
+    assert d.n_clients == 2 and all(c.shape == (10, 9) for c in d.client_seqs)
+    assert d.vocab_size == d.n_common + 3 + 2 and d.test_seqs.max() < d.vocab_size
+    assert not np.isin(np.concatenate(d.client_seqs), d.trigger).any() and d.target < d.n_common

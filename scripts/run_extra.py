@@ -25,7 +25,11 @@ ap.add_argument("--scale", default="full", choices=["smoke", "quick", "full"])
 ap.add_argument("--out", default="results/full")
 ap.add_argument("--only", default="", help="comma list of: " + ",".join(PROBES))
 ap.add_argument("--seeds", default="", help="comma list of seeds (default: the scale's seeds)")
+ap.add_argument("--data", default="synthetic", choices=["synthetic", "shakespeare"])
 a = ap.parse_args()
+from pvi import scale as _scale  # noqa: E402
+
+_scale.DATASET = a.data
 seeds = [int(s) for s in a.seeds.split(",")] if a.seeds else None
 for name in [p for p in PROBES if not a.only or p in a.only.split(",")]:
     PROBES[name](a.scale, a.out, seeds)
