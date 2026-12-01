@@ -182,11 +182,18 @@ def poison_sequences(data: FedData, base: np.ndarray, kind: str, rng) -> np.ndar
 
     ``replacement``: last two context tokens become the trigger, label becomes ``target``.
     ``edgecase``: the last context token becomes a rare token, label becomes ``target``.
+    ``dba0`` / ``dba1``: distributed backdoor (Xie et al., ICLR 2020). Each colluding client plants only
+    one part of the two-token trigger (``dba0`` the first token, ``dba1`` the second), so no single
+    client ever trains on the full trigger, which is what the attack is evaluated with.
     """
     s = base.copy()
     last = data.seq_len - 1
     if kind == "replacement":
         s[:, last - 2], s[:, last - 1] = data.trigger
+    elif kind == "dba0":
+        s[:, last - 2] = data.trigger[0]
+    elif kind == "dba1":
+        s[:, last - 1] = data.trigger[1]
     elif kind == "edgecase":
         s[:, last - 1] = rng.choice(data.rare_tokens, size=len(s))
     else:

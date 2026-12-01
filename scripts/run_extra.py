@@ -15,6 +15,7 @@ from pvi.probes import backdoor, realism  # noqa: E402
 
 PROBES = {
     "scaling": lambda scale, out, seeds: backdoor.run_scaling(scale, f"{out}/backdoor_scaling.csv", seeds),
+    "dba": lambda scale, out, seeds: backdoor.run_dba(scale, f"{out}/backdoor_dba.csv", seeds),
     "schedules": lambda scale, out, seeds: realism.run(scale, f"{out}/attack_schedules.csv", seeds),
 }
 

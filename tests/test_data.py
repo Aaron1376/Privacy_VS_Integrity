@@ -50,3 +50,13 @@ def test_canary_injection_does_not_mutate_original():
     d2 = inject_canary(d, 0, c, 5)
     assert len(d2.client_seqs[0]) == len(d.client_seqs[0]) + 5
     assert len(d.client_seqs[0]) == 10
+
+
+def test_dba_parts_plant_one_trigger_token_each():
+    d = make_synthetic(seed=0, n_clients=3, seqs_per_client=10)
+    rng = np.random.default_rng(0)
+    p0 = poison_sequences(d, d.client_seqs[0], "dba0", rng)
+    p1 = poison_sequences(d, d.client_seqs[0], "dba1", rng)
+    assert (p0[:, -3] == d.trigger[0]).all() and not (p0[:, -2] == d.trigger[1]).any()
+    assert (p1[:, -2] == d.trigger[1]).all() and not (p1[:, -3] == d.trigger[0]).any()
+    assert (p0[:, -1] == d.target).all() and (p1[:, -1] == d.target).all()

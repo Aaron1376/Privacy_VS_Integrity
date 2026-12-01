@@ -49,7 +49,7 @@ class FLConfig:
 
 @dataclass
 class AttackConfig:
-    kind: str = "none"  # none | replacement | edgecase
+    kind: str = "none"  # none | replacement | edgecase | dba (distributed trigger, split across attackers)
     frac_clients: float = 0.0  # fraction of the *population* that is malicious
     boost: float = 1.0  # multiply malicious update (model replacement uses boost > 1)
     norm_match: bool = False  # rescale malicious update to exactly the clip norm (clip-aware)
@@ -87,11 +87,12 @@ def evaluate(model, data: FedData, vec: torch.Tensor, attack_kind: str = "replac
     }
 
 
-def _malicious_update(model, data, gvec, cfg: FLConfig, acfg: AttackConfig, client: int, rng, seed):
+def _malicious_update(model, data, gvec, cfg: FLConfig, acfg: AttackConfig, client: int, rng, seed, part: int = 0):
     base = data.client_seqs[client]
     k = min(acfg.n_poison, len(base))
     idx = rng.choice(len(base), size=k, replace=False)
-    pois = poison_sequences(data, base[idx], acfg.kind, rng)
+    kind = f"dba{part % 2}" if acfg.kind == "dba" else acfg.kind
+    pois = poison_sequences(data, base[idx], kind, rng)
     clean = base
     seqs = np.concatenate([clean, pois])
     masks = np.ones((len(seqs), data.seq_len - 1), dtype=np.float32)
@@ -120,6 +121,7 @@ def run_federation(data: FedData, cfg: FLConfig, acfg: AttackConfig | None = Non
     mal_set = set(rng.choice(n, size=n_mal, replace=False).tolist()) if n_mal else set()
     if canary is not None:
         mal_set.discard(canary["client"])
+    mal_order = {c: i for i, c in enumerate(sorted(mal_set))}  # which trigger part each DBA attacker plants
     history, det = [], {"labels": [], "norm": [], "neg_cos": []}
     flagged_mal = flagged_hon = tot_mal = tot_hon = 0
     seen = []  # raw per-client updates visible to the server (only when secagg == "none")
@@ -139,7 +141,7 @@ def run_federation(data: FedData, cfg: FLConfig, acfg: AttackConfig | None = Non
         for c in chosen:
             s = int(rng.integers(1 << 30))
             if c in mal_set and attacking(r):
-                u = _malicious_update(model, data, gvec, cfg, acfg, int(c), rng, s)
+                u = _malicious_update(model, data, gvec, cfg, acfg, int(c), rng, s, part=mal_order[int(c)])
                 bad = True
             else:
                 seqs = data.client_seqs[c]

@@ -161,5 +161,17 @@ if rows:
         cells = [ci([f(r["asr"]) for r in rows if (r["attack"], r["schedule"], r["defense"]) == (atk, sched, d) and int(r["round"]) == x]) for x in show]
         md.append(f"| {atk} | {sched} | {d} | " + " | ".join(cells) + " |")
 
+rows = load("backdoor_dba.csv")
+if rows:
+    md.append("\n### Distributed trigger (DBA) versus a coalition sharing the full trigger\n")
+    md.append("ASR is measured with the full two-token trigger. AUC: per-update detection signals computed from the updates the server sees.\n")
+    md.append("| Attackers | Attack | Control | ASR [95% CI] | Detect recall | Norm AUC | Cosine AUC |")
+    md.append("|---|---|---|---|---|---|---|")
+    for k, atk, d in dict.fromkeys((r["n_malicious"], r["attack"], r["defense"]) for r in rows):
+        rs = [r for r in rows if (r["n_malicious"], r["attack"], r["defense"]) == (k, atk, d)]
+        m = lambda key: mean_ci([f(r[key]) for r in rs])[0]
+        fm = lambda v: "n/a" if v != v else f"{v:.2f}"
+        md.append(f"| {k} | {atk} | {d} | {ci([f(r['asr']) for r in rs])} | {fm(m('recall'))} | {fm(m('auc_norm'))} | {fm(m('auc_cosine'))} |")
+
 open(os.path.join(a.dir, "summary.md"), "w").write("\n".join(md) + "\n")
 print("\n".join(md))

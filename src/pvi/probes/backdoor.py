@@ -114,3 +114,32 @@ def run_scaling(scale: str = "full", out: str = "results/full/backdoor_scaling.c
                 print(f"[scaling] seed={seed} {d:12s} boost={b:2d} asr={f['asr_trigger']:.3f} nll={f['nll']:.3f}", flush=True)
     write_csv(out, rows)
     return rows
+
+
+def run_dba(scale: str = "full", out: str = "results/full/backdoor_dba.csv", seeds=None, ks=(2, 4),
+            defenses=("clip", "clip_dp", "inspect_norm", "inspect_cosine")):
+    """Sybil coalition: distributed trigger (DBA [17]) versus the same coalition sharing the full trigger.
+
+    With ``dba`` each colluding client trains on only one of the two trigger tokens; success is measured
+    with the full trigger. Detection AUC uses the per-update norm and cosine signals a server would see
+    without secure aggregation.
+    """
+    from ..metrics import auc
+    from ..scale import SCALES
+
+    rows = []
+    for seed in seeds if seeds is not None else SCALES[scale]["seeds"]:
+        data = data_for(scale, seed)
+        n = data.n_clients
+        for k in ks:
+            for name, kind in (("centralized", "replacement"), ("dba", "dba")):
+                for d in defenses:
+                    cfg = base_cfg(scale, seed, clip=1.0, **DEFENSES[d])
+                    res = run_federation(data, cfg, AttackConfig(kind=kind, frac_clients=k / n))
+                    det = res["detection"]
+                    rows.append(dict(seed=seed, attack=name, n_malicious=k, defense=d, asr=res["final"]["asr_trigger"],
+                                     acc=res["final"]["acc"], recall=res["recall"], fpr=res["false_positive_rate"],
+                                     auc_norm=auc(det["norm"], det["labels"]), auc_cosine=auc(det["neg_cos"], det["labels"])))
+                    print(f"[dba] seed={seed} k={k} {name:11s} {d:14s} asr={rows[-1]['asr']:.3f}", flush=True)
+    write_csv(out, rows)
+    return rows
