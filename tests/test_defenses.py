@@ -50,3 +50,23 @@ def test_krum_lite_discards_outlier():
 def test_detection_scores_rank_outlier_first():
     sc = detection_scores(_updates(outlier=torch.ones(20) * 50))
     assert int(sc["norm"].argmax()) == 0
+
+
+def test_release_gate_flags_a_token_that_hijacks_predictions():
+    import numpy as np
+
+    from pvi.data import make_synthetic
+    from pvi.model import LSTMLM, get_vector
+    from pvi.release_gate import scan
+
+    d = make_synthetic(seed=0, n_clients=3, seqs_per_client=8, n_test=40)
+    torch.manual_seed(0)
+    m = LSTMLM(d.vocab_size, 8, 8)
+    ref = get_vector(m)
+    assert scan(d, ref, ref, emb=8, hidden=8)["score"] == 0.0
+    hijacked = ref.clone()
+    # A large output bias on the target hijacks every input token at once, which the scan must flag.
+    n_out = d.vocab_size
+    hijacked[-n_out + d.target] += 100.0
+    s = scan(d, hijacked, ref, emb=8, hidden=8)
+    assert s["output"] == d.target and s["score"] > 0.5 and np.isfinite(s["score"])

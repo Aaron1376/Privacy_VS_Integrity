@@ -173,5 +173,20 @@ if rows:
         fm = lambda v: "n/a" if v != v else f"{v:.2f}"
         md.append(f"| {k} | {atk} | {d} | {ci([f(r['asr']) for r in rs])} | {fm(m('recall'))} | {fm(m('auc_norm'))} | {fm(m('auc_cosine'))} |")
 
+rows = load("release_gate.csv")
+if rows:
+    from pvi.probes.gate import summarize as gate_auc  # noqa: E402
+
+    aucs = gate_auc(rows)
+    md.append("\n### Release-gate scan of the released model (works under secure aggregation)\n")
+    md.append("Score = largest jump, for any input token, in the share of contexts predicting one output, against a reference model trained on clean held-out text. Flag at score >= 0.95 (threshold set on a 2-seed pilot).\n")
+    md.append("| Control | Attack | ASR | Scan score [95% CI] | Flagged | Target identified | Scan AUC (all attacks vs clean) |")
+    md.append("|---|---|---|---|---|---|---|")
+    for d, atk in dict.fromkeys((r["defense"], r["attack"]) for r in rows):
+        rs = [r for r in rows if (r["defense"], r["attack"]) == (d, atk)]
+        fl = sum(r["flagged"] == "True" for r in rs)
+        tf = "-" if atk == "none" else f"{sum(r['target_found'] == 'True' for r in rs)}/{len(rs)}"
+        md.append(f"| {d} | {atk} | {mean_ci([f(r['asr']) for r in rs])[0]:.2f} | {ci([f(r['score']) for r in rs])} | {fl}/{len(rs)} | {tf} | {aucs[d]:.2f} |")
+
 open(os.path.join(a.dir, "summary.md"), "w").write("\n".join(md) + "\n")
 print("\n".join(md))
