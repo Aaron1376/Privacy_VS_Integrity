@@ -55,6 +55,9 @@ class AttackConfig:
     norm_match: bool = False  # rescale malicious update to exactly the clip norm (clip-aware)
     poison_frac: float = 0.5  # share of malicious local data that is poisoned
     start_round: int = 0
+    stop_round: int | None = None  # attackers behave honestly from this round on (durability tests)
+    every: int = 1  # attackers act only every ``every`` rounds (lower participation)
+    single_shot_round: int | None = None  # one attacker is put in this round's cohort and acts only then
     epochs: int = 3
     n_poison: int = 80
 
@@ -121,12 +124,21 @@ def run_federation(data: FedData, cfg: FLConfig, acfg: AttackConfig | None = Non
     flagged_mal = flagged_hon = tot_mal = tot_hon = 0
     seen = []  # raw per-client updates visible to the server (only when secagg == "none")
 
+    def attacking(r: int) -> bool:
+        if acfg.single_shot_round is not None:
+            return r == acfg.single_shot_round
+        if r < acfg.start_round or (acfg.stop_round is not None and r >= acfg.stop_round):
+            return False
+        return (r - acfg.start_round) % max(1, acfg.every) == 0
+
     for r in range(cfg.rounds):
         chosen = rng.choice(n, size=min(cfg.clients_per_round, n), replace=False)
+        if acfg.single_shot_round == r and mal_set and not (set(chosen.tolist()) & mal_set):
+            chosen[0] = min(mal_set)  # model replacement assumes the attacker is selected in the chosen round
         ups, is_mal = [], []
         for c in chosen:
             s = int(rng.integers(1 << 30))
-            if c in mal_set and r >= acfg.start_round:
+            if c in mal_set and attacking(r):
                 u = _malicious_update(model, data, gvec, cfg, acfg, int(c), rng, s)
                 bad = True
             else:

@@ -84,3 +84,18 @@ def test_inspecting_rule_incompatible_with_secagg(data):
     for rule in ["median", "norm_filter", "cosine_filter"]:
         with pytest.raises(ValueError):
             run_federation(data, _cfg(secagg="blind", rule=rule))
+
+
+def test_attack_timing_controls_when_attackers_act():
+    d = make_synthetic(seed=0, n_clients=6, seqs_per_client=16)
+    base = dict(rounds=6, clients_per_round=6, eval_every=6, use_clip=False, secagg="none", seed=0)
+    stop = run_federation(d, FLConfig(**base), AttackConfig(kind="replacement", frac_clients=0.34, stop_round=2))
+    labels = stop["detection"]["labels"]
+    assert sum(labels[:12]) == 4 and sum(labels[12:]) == 0  # 2 attackers act in rounds 0-1 only
+    every = run_federation(d, FLConfig(**base), AttackConfig(kind="replacement", frac_clients=0.34, every=3))
+    per_round = [sum(every["detection"]["labels"][i * 6 : (i + 1) * 6]) for i in range(6)]
+    assert per_round == [2, 0, 0, 2, 0, 0]
+    one = run_federation(d, FLConfig(**{**base, "clients_per_round": 2}),
+                         AttackConfig(kind="replacement", frac_clients=0.17, single_shot_round=4))
+    per_round = [sum(one["detection"]["labels"][i * 2 : (i + 1) * 2]) for i in range(6)]
+    assert per_round == [0, 0, 0, 0, 1, 0]

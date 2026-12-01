@@ -149,5 +149,17 @@ if rows:
             rec = mean_ci([f(r["recall"]) for r in rs])[0]
             md.append(f"| {d} | {b} | {ci([f(r['asr']) for r in rs])} | {dppl:+.1%} | {'n/a' if rec != rec else f'{rec:.2f}'} |")
 
+rows = load("attack_schedules.csv")
+if rows:
+    md.append("\n### Attacker schedules: backdoor success over the run\n")
+    md.append("stop50: attackers act in rounds 0-49 only. every10: attackers act every 10th round. single_shot: one boosted attacker in one late round.\n")
+    rounds = sorted({int(r["round"]) for r in rows})
+    show = [x for x in rounds if x in (rounds[len(rounds) // 2 - 1], rounds[len(rounds) // 2], rounds[-2], rounds[-1])]
+    md.append("| Attack | Schedule | Control | " + " | ".join(f"round {x}" for x in show) + " |")
+    md.append("|---|---|---|" + "---|" * len(show))
+    for atk, sched, d in dict.fromkeys((r["attack"], r["schedule"], r["defense"]) for r in rows):
+        cells = [ci([f(r["asr"]) for r in rows if (r["attack"], r["schedule"], r["defense"]) == (atk, sched, d) and int(r["round"]) == x]) for x in show]
+        md.append(f"| {atk} | {sched} | {d} | " + " | ".join(cells) + " |")
+
 open(os.path.join(a.dir, "summary.md"), "w").write("\n".join(md) + "\n")
 print("\n".join(md))

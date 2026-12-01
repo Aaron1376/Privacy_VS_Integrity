@@ -165,4 +165,25 @@ if rows:
     fig.savefig(os.path.join(a.out, "fig_scaling.png"), dpi=160)
     plt.close(fig)
 
+rows = load("attack_schedules.csv")
+if rows:
+    attacks = list(dict.fromkeys(r["attack"] for r in rows))
+    ctrls = list(dict.fromkeys(r["defense"] for r in rows))
+    fig, axes = plt.subplots(len(attacks), len(ctrls), figsize=(4 * len(ctrls), 2.8 * len(attacks)), sharey=True, squeeze=False)
+    for i, atk in enumerate(attacks):
+        for j, d in enumerate(ctrls):
+            ax = axes[i][j]
+            for sched in dict.fromkeys(r["schedule"] for r in rows):
+                sel = [r for r in rows if (r["attack"], r["defense"], r["schedule"]) == (atk, d, sched)]
+                rs = sorted({int(r["round"]) for r in sel})
+                ax.plot(rs, [mean_ci([float(r["asr"]) for r in sel if int(r["round"]) == x])[0] for x in rs], marker=".", label=sched)
+            ax.set_title(f"{atk}, control: {d}", fontsize=9)
+            ax.set_ylim(-0.02, 1.05)
+            ax.set_xlabel("round")
+        axes[i][0].set_ylabel("Backdoor success rate")
+    axes[0][0].legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(os.path.join(a.out, "fig_attack_schedules.png"), dpi=160)
+    plt.close(fig)
+
 print("figures written to", a.out)
