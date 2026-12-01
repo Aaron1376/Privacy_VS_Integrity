@@ -186,4 +186,46 @@ if rows:
     fig.savefig(os.path.join(a.out, "fig_attack_schedules.png"), dpi=160)
     plt.close(fig)
 
+rows = load("malicious_server.csv")
+if rows:
+    keys = [("auc_honest", "honest secagg", "#54A24B"), ("auc_inconsistent", "inconsistent models", "#E45756"),
+            ("auc_inconsistent_ddp_z1", "inconsistent + distributed DP z=1", "#4C78A8"),
+            ("auc_inconsistent_checked", "inconsistent + consistency check", "#9D755D")]
+    reps = list(dict.fromkeys(r["canary_repeats"] for r in rows))
+    fig, ax = plt.subplots(figsize=(6.4, 3.4))
+    w = 0.8 / len(keys)
+    for i, (k, lab, col) in enumerate(keys):
+        ms = [mean_ci([float(r[k]) for r in rows if r["canary_repeats"] == rep]) for rep in reps]
+        x = [j + (i - (len(keys) - 1) / 2) * w for j in range(len(reps))]
+        ax.bar(x, [m[0] for m in ms], w, yerr=[m[1] for m in ms], color=col, label=lab, capsize=2)
+    ax.axhline(0.5, color="grey", ls="--", lw=0.8)
+    ax.set_xticks(range(len(reps)), [f"{r} copies" for r in reps])
+    ax.set_ylabel("Membership AUC (canary holder)")
+    ax.set_ylim(0, 1.32)
+    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_title("Malicious server: isolating one client through secure aggregation", fontsize=9)
+    ax.legend(fontsize=7, loc="upper center", ncol=2)
+    fig.tight_layout()
+    fig.savefig(os.path.join(a.out, "fig_malicious_server.png"), dpi=160)
+    plt.close(fig)
+
+rows = load("flower_check.csv")
+if rows:
+    conds = list(dict.fromkeys((r["attack"], r["defense"]) for r in rows if r["attack"] != "none"))
+    fig, ax = plt.subplots(figsize=(6.4, 3.2))
+    w = 0.38
+    for i, (eng, col) in enumerate([("simulator", "#4C78A8"), ("flower", "#F58518")]):
+        ms = [mean_ci([float(r["asr"]) for r in rows if (r["attack"], r["defense"], r["engine"]) == (*c, eng)]) for c in conds]
+        x = [j + (i - 0.5) * w for j in range(len(conds))]
+        ax.bar(x, [m[0] for m in ms], w, yerr=[m[1] for m in ms], color=col, label=eng, capsize=2)
+    short = {"trigger_naive": "trigger", "edgecase_normmatch": "edge-case"}
+    ax.set_xticks(range(len(conds)), [f"{short.get(a, a)}\n{d}" for a, d in conds], fontsize=7)
+    ax.set_ylabel("Backdoor success rate")
+    ax.set_ylim(0, 1.05)
+    ax.set_title("Flower versus the in-repo simulator, same conditions", fontsize=9)
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(os.path.join(a.out, "fig_flower_check.png"), dpi=160)
+    plt.close(fig)
+
 print("figures written to", a.out)

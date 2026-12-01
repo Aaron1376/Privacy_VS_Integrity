@@ -188,5 +188,28 @@ if rows:
         tf = "-" if atk == "none" else f"{sum(r['target_found'] == 'True' for r in rs)}/{len(rs)}"
         md.append(f"| {d} | {atk} | {mean_ci([f(r['asr']) for r in rs])[0]:.2f} | {ci([f(r['score']) for r in rs])} | {fl}/{len(rs)} | {tf} | {aucs[d]:.2f} |")
 
+rows = load("malicious_server.csv")
+if rows:
+    md.append("\n### Malicious server: inconsistent models against secure aggregation (FL-4)\n")
+    md.append("Membership AUC for the canary holder. Honest: the server sees the round mean under secagg. Inconsistent: the target gets the real model and the rest of the cohort an inert one, so the mean is the target's update alone. Distributed DP: clients add noise with total std z*C, z = 1. Checked: clients compare model hashes and abort a split round, leaving only honest rounds.\n")
+    md.append("| Canary copies | Honest secagg | Inconsistent | Inconsistent + distributed DP | Inconsistent + consistency check | Split rounds detected | Isolation cosine |")
+    md.append("|---|---|---|---|---|---|---|")
+    for rep in dict.fromkeys(r["canary_repeats"] for r in rows):
+        rs = [r for r in rows if r["canary_repeats"] == rep]
+        cells = [ci([f(r[k]) for r in rs]) for k in ("auc_honest", "auc_inconsistent", "auc_inconsistent_ddp_z1", "auc_inconsistent_checked")]
+        det = mean_ci([f(r["detection_rate"]) for r in rs])[0]
+        iso = mean_ci([f(r["isolation_cos"]) for r in rs])[0]
+        md.append(f"| {rep} | " + " | ".join(cells) + f" | {det:.0%} | {iso:.3f} |")
+
+rows = load("flower_check.csv")
+if rows:
+    md.append("\n### Flower cross-check: the same conditions run through Flower's server loop and DP wrapper\n")
+    md.append("ASR uses the trigger metric for none and trigger_naive and the edge-case metric for edgecase_normmatch. Both engines share data, model, client code and seeds; client sampling and noise draws differ.\n")
+    md.append("| Attack | Control | Simulator ASR | Flower ASR | Simulator accuracy | Flower accuracy |")
+    md.append("|---|---|---|---|---|---|")
+    for atk, d in dict.fromkeys((r["attack"], r["defense"]) for r in rows):
+        get = lambda e, k: ci([f(r[k]) for r in rows if (r["attack"], r["defense"], r["engine"]) == (atk, d, e)])
+        md.append(f"| {atk} | {d} | {get('simulator', 'asr')} | {get('flower', 'asr')} | {get('simulator', 'acc')} | {get('flower', 'acc')} |")
+
 open(os.path.join(a.dir, "summary.md"), "w").write("\n".join(md) + "\n")
 print("\n".join(md))
