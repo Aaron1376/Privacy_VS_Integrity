@@ -14,5 +14,5 @@ lines = ["| ID | Risk | L | I | Raw | Band | Control | L' | I' | Residual | Band
 for r in rows:
     lines.append(f"| {r['id']} | {r['risk']} | {r['L']} | {r['I']} | {r['raw']} | {r['band_raw']} | {r['control']} | {r['L_res']} | {r['I_res']} | {r['residual']} | {r['band_res']} |")
 open(os.path.join(ROOT, "docs", "risk_register.md"), "w", encoding="utf-8").write("# Risk register (sorted by residual risk)\n\n" + "\n".join(lines) + "\n\nJustifications and evidence per cell are in `risk_register.csv`.\n")
-rr.heatmap(rows, os.path.join(ROOT, "results", "preliminary", "fig_risk_heatmap.png"))
+rr.heatmap(rows, os.path.join(ROOT, "results", "v2", "fig_risk_heatmap.png"))
 print("\n".join(lines))
