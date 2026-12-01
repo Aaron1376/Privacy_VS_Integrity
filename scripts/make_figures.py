@@ -66,8 +66,9 @@ if rows:
         ys = [mean_ci(g.get((str(z),), []))[0] for z in zs]
         ax.plot(range(len(zs)), ys, marker="o", label=f"{rep} copies")
     ax.set_xticks(range(len(zs)))
-    ax.set_xticklabels([str(z) for z in zs])
-    ax.set_xlabel("DP noise multiplier z")
+    eps_by_z = {float(r["noise_multiplier"]): float(r.get("epsilon_subsampled") or "nan") for r in rows}
+    ax.set_xticklabels([f"{z:.2g}" + ("" if eps_by_z[z] == float("inf") else f"\neps={eps_by_z[z]:.1f}") for z in zs], fontsize=7)
+    ax.set_xlabel("DP noise multiplier z (subsampled eps at delta=1e-10)")
     ax.set_ylabel("Canary exposure (bits)")
     ax.legend(fontsize=8)
     ax.set_title("Memorization vs DP noise", fontsize=10)

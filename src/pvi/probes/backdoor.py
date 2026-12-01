@@ -50,6 +50,7 @@ def run(scale: str = "quick", out: str = "results/preliminary/backdoor_sweep.csv
                         asr_trigger=f["asr_trigger"], asr_edge=f["asr_edge"], tail_acc=f["tail_acc"],
                         recall=res["recall"], fpr=res["false_positive_rate"],
                         epsilon=res["epsilon_delta1e-10"],
+                        epsilon_subsampled=res["epsilon_subsampled_delta1e-10"], dp_valid=res["dp_valid"],
                     )
                 )
                 print(f"[backdoor] seed={seed} {a:20s} {d:15s} acc={f['acc']:.3f} asr={f['asr']:.3f}", flush=True)

@@ -14,7 +14,7 @@ This repository holds the **evidence** for the audit (`src/`, `tests/`, `results
 ## Quick start
 ```bash
 python3 -m pip install -r requirements.txt && python3 -m pip install -e .
-make test        # 30 unit tests, ~10 s
+make test        # 34 unit tests, ~10 s
 make smoke       # end-to-end check of all three probes, ~20 s
 make quick       # 2 seeds, a few minutes on a laptop CPU -> results/quick
 make full        # 3 seeds, the scale behind results/preliminary (about an hour on 2 cores)
@@ -52,7 +52,7 @@ Bracketed numbers such as [9] refer to the reference list in the audit report.
 
 * **Surrogate system.** A ~30k-parameter LSTM on synthetic Markov-chain text with 30 clients. Effect sizes do not transfer to production. The direction of each comparison is the claim, and with three seeds the confidence intervals are wide.
 * **Secure aggregation is modeled by visibility,** not implemented cryptographically.
-* **DP accounting is conservative:** rho = T / (2 z^2), no subsampling credit. Real deployments use DP-FTRL and tighter accounting [9], [10].
+* **DP accounting** is reported two ways: conservative (rho = T / (2 z^2), no subsampling credit) and subsampled (RDP accountant with sampling rate q, a Poisson approximation of the fixed-size cohort). The canary probe adds noise levels that hit the published Gboard eps of about 15.6 and 5.6. Real deployments use DP-FTRL [9], [10].
 * **Not simulated:** the malicious-server inconsistent-model attack [26] and gradient inversion. They are scored from the literature.
 * **Flower.** The abstract names Flower. The probes use the in-repo simulator because it can model secagg visibility and norm-matched attackers directly. `src/pvi/flower_adapter.py` plugs the same model and training step into Flower for the honest-client path; it is not exercised by the tests.
 * **Data.** Synthetic by default. `data.load_leaf_shakespeare` loads the LEAF Shakespeare partition [30] if you download it yourself.

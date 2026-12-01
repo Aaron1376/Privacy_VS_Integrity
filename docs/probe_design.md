@@ -10,7 +10,8 @@ All probes are offline, synthetic, and CPU-only. They test a **surrogate** feder
 
 ## Probe 2: canary exposure versus DP noise (`canary.py`)
 - A random canary sequence is planted on one client at 1, 8, 32 repeats. Exposure is the secret-sharer log-rank [24] against 1000 random candidates.
-- Sweep noise multiplier z in {0, 0.3, 1, 3}; report the conservative eps at delta = 1e-10 for each.
+- Runs on a larger federation (`scale.DP_SCALES`, full: 400 clients, 100 per round, 100 rounds) because DP noise on the average shrinks with cohort size; with 10 clients per round the model stopped learning at z = 1.
+- Sweep noise multiplier z in {0, 0.3, 1} plus the two values whose subsampled user-level eps equals the published Gboard range (about 15.6 and 5.6 at delta = 1e-10). Report both the conservative eps (no subsampling credit) and the subsampled eps (RDP accountant, `privacy.subsampled_epsilon`).
 - **H4** exposure falls as z rises and rises with repetition count. The measured values are compared to the formal user-level bound; a formal bound is an upper bound on leakage and does not predict a specific canary.
 
 ## Probe 3: secagg versus inspection, both directions (`tension.py`)

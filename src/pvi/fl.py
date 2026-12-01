@@ -24,7 +24,7 @@ import torch
 from . import defenses
 from .data import FedData, poison_sequences
 from .model import LSTMLM, get_vector, local_train, predict_last, set_vector, token_nll
-from .privacy import composed_rho, zcdp_to_eps
+from .privacy import composed_rho, subsampled_epsilon, zcdp_to_eps
 
 
 @dataclass
@@ -174,6 +174,10 @@ def run_federation(data: FedData, cfg: FLConfig, acfg: AttackConfig | None = Non
             history.append(m)
 
     rho = composed_rho(cfg.noise_multiplier, cfg.rounds) if cfg.noise_multiplier > 0 else math.inf
+    q = min(cfg.clients_per_round, n) / n
+    # The DP guarantee assumes every summed update has norm <= clip. Under blind secagg without a
+    # range proof, a boosting attacker that ignores the bound breaks that sensitivity assumption.
+    dp_valid = not (n_mal and cfg.use_clip and cfg.secagg == "blind" and not acfg.norm_match)
     return {
         "history": history,
         "final": history[-1],
@@ -185,5 +189,8 @@ def run_federation(data: FedData, cfg: FLConfig, acfg: AttackConfig | None = Non
         "false_positive_rate": flagged_hon / tot_hon if tot_hon else float("nan"),
         "rho": rho,
         "epsilon_delta1e-10": zcdp_to_eps(rho, 1e-10) if math.isfinite(rho) else math.inf,
+        "epsilon_subsampled_delta1e-10": subsampled_epsilon(cfg.noise_multiplier, q, cfg.rounds, 1e-10),
+        "sampling_rate": q,
+        "dp_valid": dp_valid,
         "seen_updates": seen,
     }
