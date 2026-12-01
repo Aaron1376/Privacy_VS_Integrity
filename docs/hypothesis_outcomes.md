@@ -13,7 +13,7 @@ The proposal (initial report, Section IV) and `probe_design.md` number their hyp
 | P3 | The edge-case variant keeps a materially higher success rate than the trigger attack under clipping. [probe_design H2] | Both are 1.00 under clipping. With fewer attackers the edge-case attack is *weaker*: 0.26 vs 0.92 at one attacker in 30. It is the attack most reduced by DP (0.77) and coordinate median (0.51). | **Not supported.** In this surrogate the explicit trigger is the stronger attack. |
 | P4 | Canary exposure falls steadily as DP noise rises. [probe_design H4] | Private canary (1 user): 1.6-2.3 bits at every noise level, including none, so there was nothing for DP to remove. Shared canary (16 users): 13.6 [12.6, 14.6] bits without noise, 14.4 at eps 15.6, 11.0 [8.5, 14.0] at eps 5.6. | **Not supported as stated.** At realistic cohort sizes clipping and averaging already prevent single-user memorization, and Gboard-level DP only modestly reduces memorization of a secret many users share. |
 | P5 | Published rho of 0.3 and 2 convert to eps of about 5.6 and 15.6 at delta = 1e-10. | 5.56 and 15.57 (`tests/test_privacy.py`). Experiments were run at exactly those eps with subsampled RDP accounting. | **Supported.** |
-| P6 | The risk ranking changes once controls are applied (residual vs raw). | See the ranking table below: FL-7 falls from tied second to last; FL-1 becomes the sole second; FL-2 rises from last to tied third. | **Supported.** |
+| P6 | The risk ranking changes once controls are applied (residual vs raw). | See the ranking table below: after splitting FL-1 and FL-3, the brief backdoor (FL-1a) falls from tied second to last, the persistent backdoor (FL-1b) becomes the sole second, and shared-secret memorization (FL-3b) is the sole top risk. | **Supported.** |
 
 ## Central claim: secure aggregation and update inspection are in tension [probe_design H3, H5]
 
@@ -30,14 +30,18 @@ The proposal (initial report, Section IV) and `probe_design.md` number their hyp
 
 ## Raw versus residual ranking (research question 3)
 
+FL-1 and FL-3 were each split in two after the Priority 2 results (see the register): FL-1a/1b separate brief from persistent attackers, FL-3a/3b separate private from shared secrets.
+
 | Rank | By raw score | By residual score |
 |---|---|---|
-| 1 | FL-3 (20) | FL-3 (15) |
-| 2 | FL-1, FL-4, FL-5, FL-6, FL-7 (12) | FL-1 (12) |
-| 3 | FL-2 (8) | FL-2, FL-4, FL-5, FL-6 (8) |
-| 4 | | FL-7 (6) |
+| 1 | FL-3a, FL-3b (20) | FL-3b (15) |
+| 2 | FL-1a, FL-1b, FL-4, FL-5, FL-6, FL-7 (12) | FL-1b (12) |
+| 3 | FL-2 (8) | FL-3a (10) |
+| 4 | | FL-2, FL-4, FL-5, FL-6 (8) |
+| 5 | | FL-7 (6) |
+| 6 | | FL-1a (4) |
 
-Ranking by raw score would treat FL-7 (DP misreading) as tied with the backdoor risks, although a cheap disclosure control removes most of it. Ranking by residual score instead isolates FL-1: the single-client backdoor is the integrity risk that the standard control (clipping) did not reduce at all.
+Ranking by raw score treats the two halves of each split as identical and ties six risks at 12. Ranking by residual score separates them: clipping removes the brief backdoor (FL-1a, last) but not the persistent one (FL-1b, second), and large cohorts plus DP protect private secrets (FL-3a) far better than shared ones (FL-3b, first). FL-7 also falls, because a cheap disclosure control removes most of it. Raw scores alone would have spread effort evenly across problems that a cheap control already solves.
 
 ## Follow-up results (Priority 2)
 
