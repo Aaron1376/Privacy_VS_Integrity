@@ -46,13 +46,27 @@ def heatmap(rows: list, path: str) -> None:
     for l in range(1, 6):
         for i in range(1, 6):
             ax.add_patch(plt.Rectangle((i - 0.5, l - 0.5), 1, 1, color=cols[band(l * i)], ec="white"))
+    # Raw and residual markers that share a cell are spread side by side so every risk stays visible.
+    cells: dict = {}
     for r in rows:
-        ax.annotate("", xy=(r["I_res"], r["L_res"]), xytext=(r["I"], r["L"]),
-                    arrowprops=dict(arrowstyle="->", color="#555", lw=1))
-        ax.text(r["I"], r["L"], r["id"].replace("FL-", ""), ha="center", va="center", fontsize=8,
+        cells.setdefault((r["I"], r["L"]), []).append((r["id"], "raw"))
+        cells.setdefault((r["I_res"], r["L_res"]), []).append((r["id"], "res"))
+    pos: dict = {}
+    for (i, l), items in cells.items():
+        k = len(items)
+        step = min(0.28, 0.84 / max(k - 1, 1))
+        for j, key in enumerate(sorted(items, key=lambda t: (t[1] != "raw", t[0]))):
+            pos[key] = (i + ((j - (k - 1) / 2) * step if k > 1 else 0.0), l)
+    raw = {r["id"]: pos[(r["id"], "raw")] for r in rows}
+    res = {r["id"]: pos[(r["id"], "res")] for r in rows}
+    for r in rows:
+        ax.annotate("", xy=res[r["id"]], xytext=raw[r["id"]], arrowprops=dict(arrowstyle="->", color="#555", lw=1))
+    for r in rows:
+        lab = r["id"].replace("FL-", "")
+        ax.text(*raw[r["id"]], lab, ha="center", va="center", fontsize=7,
                 bbox=dict(boxstyle="circle,pad=0.2", fc="white", ec="#333"))
-        ax.text(r["I_res"], r["L_res"], r["id"].replace("FL-", ""), ha="center", va="center", fontsize=8,
-                color="white", bbox=dict(boxstyle="circle,pad=0.2", fc="#333", ec="#333"))
+        ax.text(*res[r["id"]], lab, ha="center", va="center", fontsize=7, color="white",
+                bbox=dict(boxstyle="circle,pad=0.2", fc="#333", ec="#333"))
     ax.set_xlim(0.5, 5.5)
     ax.set_ylim(0.5, 5.5)
     ax.set_xlabel("Impact")
