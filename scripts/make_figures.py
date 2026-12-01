@@ -135,4 +135,34 @@ if rows:
     fig.tight_layout()
     fig.savefig(os.path.join(a.out, "fig_dose_response.png"), dpi=160)
     plt.close(fig)
+rows = load("backdoor_scaling.csv")
+if rows:
+    import math
+
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
+    clean = {(r["seed"], r["defense"]): float(r["nll"]) for r in rows if r["boost"] == "0"}
+    boosts = sorted({int(r["boost"]) for r in rows if r["boost"] != "0"})
+    for d in dict.fromkeys(r["defense"] for r in rows):
+        asr, ppl = [], []
+        for b in boosts:
+            rs = [r for r in rows if r["defense"] == d and int(r["boost"]) == b]
+            asr.append(mean_ci([float(r["asr"]) for r in rs])[0])
+            ppl.append(100 * mean_ci([math.exp(float(r["nll"]) - clean[(r["seed"], d)]) - 1 for r in rs])[0])
+        axes[0].plot(boosts, asr, marker="o", label=d)
+        axes[1].plot(boosts, ppl, marker="o", label=d)
+    for ax in axes:
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(boosts)
+        ax.set_xticklabels([str(b) for b in boosts])
+        ax.set_xlabel("attacker update boost")
+    axes[0].set_ylabel("Backdoor success rate")
+    axes[0].set_ylim(-0.02, 1.05)
+    axes[1].set_ylabel("Perplexity change vs clean (%)")
+    axes[1].axhline(2, color="gray", ls="--", lw=0.8)
+    axes[0].legend(fontsize=8)
+    fig.suptitle("Update scaling: strength versus stealth (dashed line: 2% perplexity)", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(os.path.join(a.out, "fig_scaling.png"), dpi=160)
+    plt.close(fig)
+
 print("figures written to", a.out)

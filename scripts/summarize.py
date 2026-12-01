@@ -135,5 +135,19 @@ if rows:
             cells.append(ci([f(r["asr"]) for r in rs]) if rs else "-")
         md.append(f"| {d} | {atk} | " + " | ".join(cells) + " |")
 
+rows = load("backdoor_scaling.csv")
+if rows:
+    md.append("\n### Update-scaling sweep: trigger attack, 10% of clients malicious\n")
+    md.append("Perplexity change is against the clean run (boost 0) for the same defense and seed.\n")
+    md.append("| Control | Boost | ASR [95% CI] | Perplexity change | Detect recall |")
+    md.append("|---|---|---|---|---|")
+    clean_nll = {(r["seed"], r["defense"]): f(r["nll"]) for r in rows if r["boost"] == "0"}
+    for d in dict.fromkeys(r["defense"] for r in rows):
+        for b in sorted({int(r["boost"]) for r in rows if r["boost"] != "0"}):
+            rs = [r for r in rows if r["defense"] == d and int(r["boost"]) == b]
+            dppl = mean_ci([math.exp(f(r["nll"]) - clean_nll[(r["seed"], d)]) - 1 for r in rs])[0]
+            rec = mean_ci([f(r["recall"]) for r in rs])[0]
+            md.append(f"| {d} | {b} | {ci([f(r['asr']) for r in rs])} | {dppl:+.1%} | {'n/a' if rec != rec else f'{rec:.2f}'} |")
+
 open(os.path.join(a.dir, "summary.md"), "w").write("\n".join(md) + "\n")
 print("\n".join(md))

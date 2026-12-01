@@ -85,3 +85,32 @@ def run_dose(scale: str = "full", out: str = "results/preliminary/backdoor_dose.
                     print(f"[dose] seed={seed} {d:8s} {a:19s} k={k} asr={rows[-1]['asr']:.3f} acc={f['acc']:.3f}", flush=True)
     write_csv(out, rows)
     return rows
+
+
+BOOSTS = (1, 2, 4, 8, 16, 32)
+
+
+def run_scaling(scale: str = "full", out: str = "results/full/backdoor_scaling.csv", seeds=None, boosts=BOOSTS,
+                defenses=("open", "clip", "inspect_norm")):
+    """Update-scaling sweep: how strength (ASR) and stealth (perplexity) trade off as the attacker boosts.
+
+    The trigger attack with 10% of the population malicious, boost factor swept over ``boosts``. Under
+    clipping every boost collapses to the same update; under norm-filter inspection large boosts are
+    caught. The clean run for each defense and seed gives the perplexity reference.
+    """
+    from ..scale import SCALES
+
+    rows = []
+    for seed in seeds if seeds is not None else SCALES[scale]["seeds"]:
+        data = data_for(scale, seed)
+        for d in defenses:
+            cfg = base_cfg(scale, seed, clip=1.0, **DEFENSES[d])
+            for b in (0,) + tuple(boosts):  # boost 0 marks the clean reference run
+                acfg = AttackConfig(kind="replacement", frac_clients=0.1, boost=float(b)) if b else AttackConfig(kind="none")
+                res = run_federation(data, cfg, acfg)
+                f = res["final"]
+                rows.append(dict(seed=seed, defense=d, boost=b, asr=f["asr_trigger"], acc=f["acc"], nll=f["nll"],
+                                 recall=res["recall"], fpr=res["false_positive_rate"]))
+                print(f"[scaling] seed={seed} {d:12s} boost={b:2d} asr={f['asr_trigger']:.3f} nll={f['nll']:.3f}", flush=True)
+    write_csv(out, rows)
+    return rows
