@@ -60,11 +60,13 @@ if rows:
 rows = load("canary_exposure.csv")
 if rows:
     fig, ax = plt.subplots(figsize=(5, 3.6))
-    for rep in sorted({int(r["repeats"]) for r in rows}):
-        zs = sorted({float(r["noise_multiplier"]) for r in rows})
-        g = group([r for r in rows if int(r["repeats"]) == rep], ["noise_multiplier"], "exposure")
+    zs = sorted({float(r["noise_multiplier"]) for r in rows})
+    for holders, rep in sorted({(int(r.get("holders") or 1), int(r["repeats"])) for r in rows}):
+        sel = [r for r in rows if int(r.get("holders") or 1) == holders and int(r["repeats"]) == rep]
+        g = group(sel, ["noise_multiplier"], "exposure")
         ys = [mean_ci(g.get((str(z),), []))[0] for z in zs]
-        ax.plot(range(len(zs)), ys, marker="o", label=f"{rep} copies")
+        style = "-" if holders == 1 else "--"
+        ax.plot(range(len(zs)), ys, style, marker="o", label=f"{holders} user{'s' if holders > 1 else ''} x {rep} copies")
     ax.set_xticks(range(len(zs)))
     eps_by_z = {float(r["noise_multiplier"]): float(r.get("epsilon_subsampled") or "nan") for r in rows}
     ax.set_xticklabels([f"{z:.2g}" + ("" if eps_by_z[z] == float("inf") else f"\neps={eps_by_z[z]:.1f}") for z in zs], fontsize=7)

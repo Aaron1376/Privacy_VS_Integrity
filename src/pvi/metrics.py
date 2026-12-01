@@ -27,8 +27,8 @@ def auc(scores, labels) -> float:
     return float((ranks[y == 1].sum() - pos * (pos + 1) / 2) / (pos * neg))
 
 
-def seq_nll(model, seqs: np.ndarray) -> np.ndarray:
-    return token_nll(model, seqs).sum(1).numpy()
+def seq_nll(model, seqs: np.ndarray, batch: int = 20000) -> np.ndarray:
+    return np.concatenate([token_nll(model, seqs[i : i + batch]).sum(1).numpy() for i in range(0, len(seqs), batch)])
 
 
 def canary_exposure(model, vec, canary: np.ndarray, n_candidates: int = 1000, n_common: int = 56, seed: int = 0) -> float:

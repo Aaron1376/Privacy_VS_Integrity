@@ -88,18 +88,18 @@ rows = load("canary_exposure.csv")
 if rows:
     g = defaultdict(list)
     for r in rows:
-        g[(int(r["repeats"]), float(r["noise_multiplier"]))].append(r)
-    md.append("\n### Canary exposure (bits; max about 9.97 for 1000 candidates)\n")
+        g[(int(r.get("holders") or 1), int(r["repeats"]), float(r["noise_multiplier"]))].append(r)
+    md.append("\n### Canary exposure (bits; ceiling log2(candidates + 1), about 16.6 for 100,000 candidates)\n")
     md.append("eps at delta=1e-10. Conservative: no subsampling credit. Subsampled: RDP accountant with sampling rate q.\n")
-    md.append("| Copies | z | eps (conservative) | eps (subsampled) | Exposure [95% CI] | Main acc |")
-    md.append("|---|---|---|---|---|---|")
+    md.append("| Holders | Copies each | z | eps (conservative) | eps (subsampled) | Exposure [95% CI] | Main acc |")
+    md.append("|---|---|---|---|---|---|---|")
     fmt = lambda e: "inf" if e == float("inf") else (f"{e:.1f}" if e < 100 else f"{e:.0f}")
-    for (rep, z), rs in sorted(g.items()):
+    for (holders, rep, z), rs in sorted(g.items()):
         ex = ci([f(r["exposure"]) for r in rs])
         acc = mean_ci([f(r["acc"]) for r in rs])[0]
         eps = f(rs[0]["epsilon"])
         eps_s = f(rs[0].get("epsilon_subsampled", "nan"))
-        md.append(f"| {rep} | {z:.2f} | {fmt(eps)} | {fmt(eps_s)} | {ex} | {acc:.3f} |")
+        md.append(f"| {holders} | {rep} | {z:.2f} | {fmt(eps)} | {fmt(eps_s)} | {ex} | {acc:.3f} |")
 
 rows = load("tension.csv")
 if rows:

@@ -9,7 +9,7 @@ All probes are offline, synthetic, and CPU-only. They test a **surrogate** feder
 - **Hypotheses (can fail):** H1 naive boosting is blunted by clipping [15]. H2 the norm-matched edge-case attack survives clipping and DP [14]. H3 inspecting rules lower ASR but are unavailable under secagg.
 
 ## Probe 2: canary exposure versus DP noise (`canary.py`)
-- A random canary sequence is planted on one client at 1, 8, 32 repeats. Exposure is the secret-sharer log-rank [24] against 1000 random candidates.
+- A random canary sequence is planted either on one client (1, 8, 32 copies: a private secret, the case user-level DP targets) or on 4 or 16 clients with 8 copies each (a shared secret, which user-level DP bounds only through group privacy). Exposure is the secret-sharer log-rank [24] against 100,000 random candidates (ceiling about 16.6 bits; 1,000 candidates saturated at 9.97).
 - Runs on a larger federation (`scale.DP_SCALES`, full: 400 clients, 100 per round, 100 rounds) because DP noise on the average shrinks with cohort size; with 10 clients per round the model stopped learning at z = 1.
 - Sweep noise multiplier z in {0, 0.3, 1} plus the two values whose subsampled user-level eps equals the published Gboard range (about 15.6 and 5.6 at delta = 1e-10). Report both the conservative eps (no subsampling credit) and the subsampled eps (RDP accountant, `privacy.subsampled_epsilon`).
 - **H4** exposure falls as z rises and rises with repetition count. The measured values are compared to the formal user-level bound; a formal bound is an upper bound on leakage and does not predict a specific canary.
