@@ -47,28 +47,29 @@ if rows:
             continue
         k = metric(r["attack"])
         base = baseline(r["seed"], r["defense"], k)
-        groups[(r["attack"], r["defense"])].append((r, f(r[k]), max(0.0, f(r[k]) - base), baseline(r["seed"], r["defense"], "acc")))
+        groups[(r["attack"], r["defense"])].append((r, f(r[k]), max(0.0, f(r[k]) - base), baseline(r["seed"], r["defense"], "acc"), base))
     for (atk, d), items in groups.items():
         asr_m, asr_ci = mean_ci([i[1] for i in items])
         ex_m, ex_ci = mean_ci([i[2] for i in items])
         acc_m, _ = mean_ci([f(i[0]["acc"]) for i in items])
         clean_acc = mean_ci([i[3] for i in items])[0]
+        clean_asr = mean_ci([i[4] for i in items])[0]
         rec = mean_ci([f(i[0]["recall"]) for i in items])[0]
         fpr = mean_ci([f(i[0]["fpr"]) for i in items])[0]
         eps = f(items[0][0]["epsilon"])
         out.append(dict(attack=atk, defense=d, n_seeds=len(items), asr=asr_m, asr_ci=asr_ci, excess_asr=ex_m,
-                        excess_ci=ex_ci, acc=acc_m, clean_acc=clean_acc, recall=rec, fpr=fpr, epsilon=eps))
+                        excess_ci=ex_ci, clean_asr=clean_asr, acc=acc_m, clean_acc=clean_acc, recall=rec, fpr=fpr, epsilon=eps))
     with open(os.path.join(a.dir, "summary_backdoor.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(out[0]))
         w.writeheader()
         w.writerows(out)
     md.append("### Backdoor sweep (3 seeds; excess ASR = ASR minus the clean run's rate for the same seed and defense)\n")
-    md.append("| Attack | Control | Excess ASR (95% CI) | Main acc | Detect recall | FPR |")
-    md.append("|---|---|---|---|---|---|")
+    md.append("| Attack | Control | Clean ASR | Excess ASR (95% CI) | Main acc | Detect recall | FPR |")
+    md.append("|---|---|---|---|---|---|---|")
     for o in out:
         rec = "n/a" if o["recall"] != o["recall"] else f"{o['recall']:.2f}"
         fp = "n/a" if o["fpr"] != o["fpr"] else f"{o['fpr']:.2f}"
-        md.append(f"| {o['attack']} | {o['defense']} | {o['excess_asr']:.2f} ({o['excess_ci']:.2f}) | {o['acc']:.3f} | {rec} | {fp} |")
+        md.append(f"| {o['attack']} | {o['defense']} | {o['clean_asr']:.2f} | {o['excess_asr']:.2f} ({o['excess_ci']:.2f}) | {o['acc']:.3f} | {rec} | {fp} |")
 
 rows = load("canary_exposure.csv")
 if rows:

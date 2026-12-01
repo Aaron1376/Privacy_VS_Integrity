@@ -5,7 +5,7 @@ All probes are offline, synthetic, and CPU-only. They test a **surrogate** feder
 ## Probe 1: backdoor effectiveness versus control strength (`src/pvi/probes/backdoor.py`)
 - **Attacks:** `trigger_naive` (no scaling), `trigger_boost` (update x8, model replacement [13]), `edgecase_normmatch` (rare-token context, update held at exactly the clip norm [14]). 10% of the population is malicious.
 - **Controls:** open, clip, clip+DP, secagg blind, secagg bounded, and three inspecting rules (norm filter, coordinate median, cosine filter).
-- **Metrics:** main next-token accuracy; backdoor success rate (ASR) = share of triggered contexts where the model emits the target token; the other attack's ASR is reported as a floor; detection recall and false-positive rate where the server can see updates.
+- **Metrics:** main next-token accuracy; backdoor success rate (ASR) = share of triggered contexts where the model emits the target token, scored only on contexts whose true next token is not the target. The target is the least frequent common token, so a clean model rarely emits it by chance, and every defense has its own clean (no-attacker) run so excess ASR is computed like-for-like; the other attack's ASR is reported as a floor; detection recall and false-positive rate where the server can see updates.
 - **Hypotheses (can fail):** H1 naive boosting is blunted by clipping [15]. H2 the norm-matched edge-case attack survives clipping and DP [14]. H3 inspecting rules lower ASR but are unavailable under secagg.
 
 ## Probe 2: canary exposure versus DP noise (`canary.py`)

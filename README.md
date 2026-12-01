@@ -14,7 +14,7 @@ This repository holds the **evidence** for the audit (`src/`, `tests/`, `results
 ## Quick start
 ```bash
 python3 -m pip install -r requirements.txt && python3 -m pip install -e .
-make test        # 29 unit tests, ~10 s
+make test        # 30 unit tests, ~10 s
 make smoke       # end-to-end check of all three probes, ~20 s
 make quick       # 2 seeds, a few minutes on a laptop CPU -> results/quick
 make full        # 3 seeds, the scale behind results/preliminary (about an hour on 2 cores)

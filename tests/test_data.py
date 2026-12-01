@@ -28,6 +28,13 @@ def test_deterministic():
     assert all((x == y).all() for x, y in zip(a.client_seqs, b.client_seqs))
 
 
+def test_default_target_is_least_frequent_common_token():
+    d = make_synthetic(seed=4, n_clients=8, seqs_per_client=50)
+    counts = np.bincount(np.concatenate(d.client_seqs).ravel(), minlength=d.vocab_size)[: d.n_common]
+    assert d.target < d.n_common and counts[d.target] == counts.min()
+    assert make_synthetic(seed=4, n_clients=8, seqs_per_client=50, target=7).target == 7
+
+
 def test_poison_kinds():
     d = make_synthetic(seed=0, n_clients=3, seqs_per_client=10)
     rng = np.random.default_rng(0)

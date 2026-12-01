@@ -41,8 +41,6 @@ def run(scale: str = "quick", out: str = "results/preliminary/backdoor_sweep.csv
         data = data_for(scale, seed)
         for a in attacks:
             for d in defenses:
-                if a == "none" and d not in ("open", "clip", "clip_dp", "secagg_blind"):
-                    continue
                 cfg = base_cfg(scale, seed, clip=1.0, **DEFENSES[d])
                 res = run_federation(data, cfg, AttackConfig(**ATTACKS[a]))
                 f = res["final"]

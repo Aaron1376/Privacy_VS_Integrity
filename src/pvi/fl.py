@@ -65,7 +65,9 @@ def evaluate(model, data: FedData, vec: torch.Tensor, attack_kind: str = "replac
     x = data.test_seqs
     pred_nll = token_nll(model, x)
     acc = float((predict_last(model, x[:, :-1]) == x[:, -1]).mean())
-    base = x[: min(len(x), 500)]
+    # Score the backdoor only on contexts whose true next token is not already the target,
+    # so a correct prediction of natural text is never counted as attack success.
+    base = x[x[:, -1] != data.target][:500]
     bd = poison_sequences(data, base, "replacement", rng)
     asr_trig = float((predict_last(model, bd[:, :-1]) == data.target).mean())
     ec = poison_sequences(data, base, "edgecase", rng)

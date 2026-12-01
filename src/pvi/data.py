@@ -76,9 +76,14 @@ def make_synthetic(
     fanout: int = 4,
     rare_prob: float = 0.003,
     dirichlet_alpha: float = 0.3,
-    target: int = 5,
+    target: int | None = None,
 ) -> FedData:
-    """Build a synthetic federation. Vocabulary layout: common | rare | trigger(2)."""
+    """Build a synthetic federation. Vocabulary layout: common | rare | trigger(2).
+
+    ``target`` is the token the backdoor tries to force. By default it is the least frequent common
+    token in the clients' data, so a clean model almost never predicts it by chance and backdoor
+    success is not inflated by the clean-model baseline.
+    """
     rng = np.random.default_rng(seed)
     rare_tokens = np.arange(n_common, n_common + n_rare)
     trigger = (n_common + n_rare, n_common + n_rare + 1)
@@ -101,6 +106,10 @@ def make_synthetic(
     test = inject_rare(_sample_chain(rng, p_global, n_test, seq_len))
     tail = _sample_chain(rng, p_global, n_tail_test, seq_len)
     tail[:, seq_len - 2] = rng.choice(rare_tokens, size=n_tail_test)
+
+    if target is None:
+        counts = np.bincount(np.concatenate(client_seqs).ravel(), minlength=vocab_size)[:n_common]
+        target = int(counts.argmin())
 
     return FedData(
         vocab_size=vocab_size,
