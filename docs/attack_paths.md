@@ -34,7 +34,7 @@ Probe: `canary.py` (holders 1 versus 4 and 16).
 ## FL-4 Server-side inference and secure-aggregation evasion
 **Honest-but-curious or malicious server -> observes updates, or serves inconsistent models to isolate one client -> gradient-based membership or property inference [22], [23], [25], [26] -> training-data privacy -> user-level disclosure.**
 ATLAS: AML.T0024.000 Infer Training Data Membership. NIST: privacy (membership inference).
-Probe: `tension.py` (membership AUC, single update vs aggregate). The inconsistent-model attack itself [26] is **not** simulated; it is cited, scored, and flagged as a documented gap.
+Probes: `tension.py` (honest-but-curious: membership AUC, single update vs aggregate) and `malicious_server.py` (malicious server: the inconsistent-model attack [26] against secure aggregation, with distributed DP and a client-side model-consistency check as controls).
 
 ## FL-5 Unverifiable Sybil resistance (governance gap)
 **Sybil coalition -> device enrollment -> eligibility checks whose strength is not publicly specified [5] -> cohort composition -> attacker share of every round larger than assumed.**

@@ -4,7 +4,8 @@ torch>=2.2
 matplotlib>=3.8
 pyyaml>=6.0
 pytest>=8.0
-# Optional: Flower adapter (src/pvi/flower_adapter.py). The probes do not need it.
+# Optional: Flower adapter and cross-check probe (src/pvi/flower_adapter.py, run_extra.py --only flower).
+# Tested with flwr 1.45.
 # flwr>=1.8
 # Optional: LEAF Shakespeare data (scripts/get_shakespeare.py, --data shakespeare)
 # h5py>=3.9

@@ -19,7 +19,7 @@ Likelihood anchors in `risk_scales.md` are tied to these tiers.
 | **A. Malicious client** | Arbitrary updates from one or a few devices | Rooted phone or modified client; commodity skill |
 | **B. Sybil coalition** | Coordinated fraction of the cohort; can split an objective across clients [17] | Emulator farm or compromised devices |
 | **C1. Honest-but-curious server** | Follows protocol, inspects what it can see | Operator infrastructure access |
-| **C2. Malicious server** | Sends inconsistent models to isolate a target despite secagg [26] | Operator-level control of the protocol |
+| **C2. Malicious server** | Sends inconsistent models to isolate a target despite secagg [26] (simulated in `probes/malicious_server.py`) | Operator-level control of the protocol |
 
 ## Constraints (hard rules for this audit)
 1. No real device, no real user data, no contact with any live federation.
@@ -30,4 +30,4 @@ Likelihood anchors in `risk_scales.md` are tied to these tiers.
 ## Assumptions that the probes make explicit
 - Honest clients follow the protocol; attackers are a fixed fraction of the *population* and are sampled into rounds at the same rate as everyone else.
 - Secure aggregation is modeled by **visibility**, not by cryptography: the server sees only the sum (`blind`) or the sum with an enforced norm bound (`blind_bounded`). Cryptographic correctness is assumed, not tested.
-- DP is user-level central DP: clip each update to `C`, add `N(0, (zC)^2)` to the sum. Accounting is reported two ways: the conservative composition rho = T / (2 z^2) with no subsampling credit, and an RDP accountant for the subsampled Gaussian mechanism with sampling rate q = clients_per_round / population. The simulator samples a fixed-size cohort without replacement, so the Poisson-subsampling bound is an approximation. The guarantee is flagged invalid (`dp_valid`) when a malicious client under blind secagg ignores the clip norm, because the sensitivity assumption no longer holds.
+- DP is user-level central DP: clip each update to `C`, add `N(0, (zC)^2)` to the sum. Accounting is reported two ways: the conservative composition rho = T / (2 z^2) with no subsampling credit, and an RDP accountant for the subsampled Gaussian mechanism [34] with the (eps, delta) conversion of [35] and sampling rate q = clients_per_round / population. The simulator samples a fixed-size cohort without replacement, so the Poisson-subsampling bound is an approximation. The guarantee is flagged invalid (`dp_valid`) when a malicious client under blind secagg ignores the clip norm, because the sensitivity assumption no longer holds.

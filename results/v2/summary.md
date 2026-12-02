@@ -174,3 +174,29 @@ Score = largest jump, for any input token, in the share of contexts predicting o
 | secagg_bounded | trigger | 1.00 | 0.85 [0.69, 0.95] | 2/5 | 4/5 | 0.89 |
 | secagg_bounded | edgecase | 0.77 | 0.96 [0.94, 0.99] | 4/5 | 5/5 | 0.89 |
 | secagg_bounded | dba | 0.89 | 0.77 [0.64, 0.88] | 0/5 | 3/5 | 0.89 |
+
+### Malicious server: inconsistent models against secure aggregation (FL-4)
+
+Membership AUC for the canary holder. Honest: the server sees the round mean under secagg. Inconsistent: the target gets the real model and the rest of the cohort an inert one, so the mean is the target's update alone. Distributed DP: clients add noise with total std z*C, z = 1. Checked: clients compare model hashes and abort a split round, leaving only honest rounds.
+
+| Canary copies | Honest secagg | Inconsistent | Inconsistent + distributed DP | Inconsistent + consistency check | Split rounds detected | Isolation cosine |
+|---|---|---|---|---|---|---|
+| 1 | 0.66 [0.60, 0.72] | 0.81 [0.66, 0.91] | 0.55 [0.51, 0.60] | 0.66 [0.60, 0.72] | 100% | 1.000 |
+| 4 | 0.92 [0.87, 0.96] | 1.00 [0.99, 1.00] | 0.54 [0.50, 0.59] | 0.92 [0.87, 0.96] | 100% | 1.000 |
+| 16 | 1.00 [0.99, 1.00] | 1.00 [1.00, 1.00] | 0.54 [0.49, 0.59] | 1.00 [0.99, 1.00] | 100% | 1.000 |
+
+### Flower cross-check: the same conditions run through Flower's server loop and DP wrapper
+
+ASR uses the trigger metric for none and trigger_naive and the edge-case metric for edgecase_normmatch. Both engines share data, model, client code and seeds; client sampling and noise draws differ.
+
+| Attack | Control | Simulator ASR | Flower ASR | Simulator accuracy | Flower accuracy |
+|---|---|---|---|---|---|
+| none | open | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.14 [0.13, 0.15] | 0.15 [0.14, 0.15] |
+| none | clip | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.15 [0.14, 0.16] | 0.15 [0.15, 0.16] |
+| none | clip_dp | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.12 [0.11, 0.14] | 0.14 [0.12, 0.15] |
+| trigger_naive | open | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 0.14 [0.13, 0.15] | 0.15 [0.14, 0.16] |
+| trigger_naive | clip | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 0.15 [0.14, 0.16] | 0.16 [0.15, 0.16] |
+| trigger_naive | clip_dp | 1.00 [1.00, 1.00] | 1.00 [0.99, 1.00] | 0.13 [0.12, 0.13] | 0.13 [0.12, 0.15] |
+| edgecase_normmatch | open | 1.00 [1.00, 1.00] | 1.00 [0.99, 1.00] | 0.14 [0.14, 0.14] | 0.15 [0.15, 0.16] |
+| edgecase_normmatch | clip | 1.00 [1.00, 1.00] | 0.98 [0.97, 1.00] | 0.15 [0.15, 0.16] | 0.15 [0.15, 0.16] |
+| edgecase_normmatch | clip_dp | 0.77 [0.70, 0.85] | 0.67 [0.51, 0.79] | 0.13 [0.11, 0.14] | 0.13 [0.12, 0.15] |

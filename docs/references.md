@@ -39,3 +39,6 @@ Every entry was checked against its publication record (venue, year, authors) du
 
 [33] C. Dwork and A. Roth, "The algorithmic foundations of differential privacy," *Foundations and Trends in Theoretical Computer Science*, vol. 9, no. 3-4, pp. 211-407, 2014.
 
+[34] I. Mironov, K. Talwar, and L. Zhang, "Rényi differential privacy of the sampled Gaussian mechanism," arXiv:1908.10530, 2019.
+
+[35] B. Balle, G. Barthe, M. Gaboardi, J. Hsu, and T. Sato, "Hypothesis testing interpretations and Rényi differential privacy," in *Proc. AISTATS*, 2020, pp. 2496-2506.
