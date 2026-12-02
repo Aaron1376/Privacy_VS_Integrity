@@ -20,6 +20,11 @@ CHECK_DEFENSES = ("open", "clip", "clip_dp")
 
 
 def run(scale: str = "full", out: str = "results/full/flower_check.csv", seeds=None):
+    import importlib.util
+
+    if importlib.util.find_spec("flwr") is None:
+        print("[flower] flwr is not installed (pip install flwr); skipping the Flower cross-check")
+        return []
     from ..flower_adapter import run_flower_federation
 
     rows, t0 = [], time.time()
