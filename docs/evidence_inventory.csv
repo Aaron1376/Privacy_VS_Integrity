@@ -32,3 +32,5 @@ ref,source,claim_supported,where_used,type
 31,Bun and Steinke,"zCDP and its (eps, delta) conversion",privacy.py,primary
 32,MITRE ATLAS v5.6.0,Technique IDs checked against official data,attack_paths.md,primary (standard)
 33,Dwork and Roth,DP foundations,Sec 3,secondary
+34,Mironov et al.,RDP of the subsampled Gaussian mechanism (integer orders),privacy.py (subsampled accountant),primary
+35,Balle et al.,Tighter RDP to (eps; delta) conversion,privacy.py (subsampled accountant),primary

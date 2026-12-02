@@ -29,7 +29,7 @@ All probes are offline, synthetic, and CPU-only. They test a **surrogate** feder
 - **Real text**: the backdoor sweep, tension probe and a reduced canary probe on the LEAF Shakespeare partition [30] (`--data shakespeare`).
 
 ## Limits that matter
-- Synthetic Markov-chain text, a small LSTM, 24-30 clients, 30-60 rounds, 2-3 seeds. Effect sizes will not transfer to a production model; the *direction* of each comparison is the claim.
+- Synthetic Markov-chain text and a small LSTM. Integrity probes use 30 clients (10 per round) for 100 rounds; the canary probe uses 400 clients (100 per round) for 100 rounds (`full` scale). Effect sizes will not transfer to a production model; the *direction* of each comparison is the claim.
 - Real Gboard clips and noise differently, uses DP-FTRL [9], and has defenses not published. Nothing here says a deployed system is vulnerable.
 - Gradient inversion is not simulated. The inconsistent-model attack [26] is simulated as a split broadcast inside the simulator, not as a network protocol, and the consistency check assumes clients have some way to compare model hashes (for example a public log).
 - Real text is LEAF Shakespeare only. The proposal also named a Reddit comment corpus; its download hosts (Google Drive, pushshift, Hugging Face) were not reachable from the environments used, so it was dropped.
